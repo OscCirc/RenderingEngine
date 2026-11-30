@@ -41,6 +41,7 @@ public:
     AlphaMode alphaMode = AlphaMode::Opaque;
     float alphaCutoff = 0.5f;
     float opacity = 1.0f;
+    bool doubleSided = false;
 
     glm::vec3 localCenter{ 0.0f };
 

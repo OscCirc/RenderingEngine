@@ -16,6 +16,10 @@ void Renderer::render(const Scene & scene, const Camera& camera, int framebuffer
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 	glViewport(0, 0, framebufferWidth, framebufferHeight);
 
+	// face culling
+	glFrontFace(GL_CCW);
+	glCullFace(GL_BACK);
+
 	glDepthMask(GL_TRUE);
 	glStencilMask(0xFF);
 	glClearColor(0.1f, 0.12f, 0.15f, 1.0f);
@@ -99,6 +103,7 @@ void Renderer::drawOpaque(const Scene& scene, const std::vector<DrawItem>& items
 	{
 		glStencilFunc(GL_ALWAYS, item.writeOutlineStencil ? 1 : 0, 0xFF);
 		litShader.setMat4("model", item.transform);
+		applyFaceCulling(*item.mesh);
 		item.mesh->Draw(litShader);
 	}
 }
@@ -127,6 +132,7 @@ void Renderer::drawOutlines(const Scene & scene, const std::vector<DrawItem>& it
 	{
 		glm::mat4 transform = glm::scale(item.transform, glm::vec3(1.05f));
 		outlineShader.setMat4("model", transform);
+		applyFaceCulling(*item.mesh);
 		item.mesh->DrawGeometry();
 	}
 }
@@ -156,9 +162,18 @@ void Renderer::drawTransparent(const Scene &scene, const std::vector<DrawItem>& 
 	for (const DrawItem& item : items)
 	{
 		litShader.setMat4("model", item.transform);
+		applyFaceCulling(*item.mesh);
 		item.mesh->Draw(litShader);
 	}
 
 	glDepthMask(GL_TRUE);
 	glDisable(GL_BLEND);
+}
+
+void Renderer::applyFaceCulling(const Mesh& mesh)
+{
+	if (mesh.doubleSided)
+		glDisable(GL_CULL_FACE);
+	else
+		glEnable(GL_CULL_FACE);
 }

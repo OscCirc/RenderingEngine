@@ -12,6 +12,7 @@ void Add_grass(Scene& scene)
     for (Mesh& mesh : grass.meshes)
     {
         mesh.alphaMode = AlphaMode::AlphaMask;
+        mesh.doubleSided = true;
     }
 
     const glm::mat4 grassTransform = glm::translate(glm::mat4(1.0f), glm::vec3(0.85f, -0.10f, -0.70f));
@@ -32,6 +33,7 @@ void Add_glass(Scene& scene)
             mesh.opacity = 0.5f;
             mesh.diffuseColor = color;
             mesh.specularColor = glm::vec3(0.0f);
+            mesh.doubleSided = true;
         }
         };
 

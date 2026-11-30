@@ -31,6 +31,7 @@ Mesh& Mesh::operator=(Mesh&& other) noexcept
         alphaMode = other.alphaMode;
         alphaCutoff = other.alphaCutoff;
         opacity = other.opacity;
+        doubleSided = other.doubleSided;
 
         localCenter = other.localCenter;
         

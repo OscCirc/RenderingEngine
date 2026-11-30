@@ -49,4 +49,7 @@ private:
 	void drawOutlines(const Scene& scene, const std::vector<DrawItem>& items, const RenderView& renderView);
 
 	void drawTransparent(const Scene& scene, const std::vector<DrawItem>& items, const RenderView& renderView);
+
+	// utils
+	void applyFaceCulling(const Mesh& mesh);
 };
