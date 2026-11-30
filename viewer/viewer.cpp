@@ -5,6 +5,8 @@
 #include "renderer.h"
 #include "scene.h"
 
+#include "test_scene.h"
+
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -90,15 +92,20 @@ void runViewerLoop(GLFWwindow* window, const std::string& modelPath, Camera& cam
 {
     const std::filesystem::path root(OPENGL_PRACTICE_SOURCE_DIR);
     Renderer renderer(root / "shader");
-    Model model(modelPath);
     Scene scene;
 
+    Model& model = scene.LoadModel(modelPath);
+    
     const glm::mat4 left = glm::translate(
         glm::mat4(1.0f), glm::vec3(-1.1f, 0.0f, -1.5f));
     const glm::mat4 right = glm::translate(
         glm::mat4(1.0f), glm::vec3(1.1f, 0.0f, -1.5f));
     scene.instances.push_back({std::cref(model), left, true});
-    scene.instances.push_back({std::cref(model), right, false});
+    scene.instances.push_back({std::cref(model), right, false});   
+
+    // Test
+    Add_glass(scene);
+    Add_grass(scene);
 
     glfwSwapInterval(1);
     double lastFrame = glfwGetTime();

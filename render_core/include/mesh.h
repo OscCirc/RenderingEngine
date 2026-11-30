@@ -19,6 +19,12 @@ struct Texture
     std::string path;
 };
 
+enum class AlphaMode{
+    Opaque,
+    AlphaMask,
+    AlphaBlend
+};
+
 // Mesh owns its buffers; Model owns the textures shared by its meshes.
 // Construct, draw and destroy while an OpenGL context is current.
 class Mesh
@@ -31,6 +37,12 @@ public:
     glm::vec3 diffuseColor{1.0f};
     glm::vec3 specularColor{0.0f};
     float shininess = 32.0f;
+
+    AlphaMode alphaMode = AlphaMode::Opaque;
+    float alphaCutoff = 0.5f;
+    float opacity = 1.0f;
+
+    glm::vec3 localCenter{ 0.0f };
 
     Mesh(std::vector<Vertex> vertices, std::vector<unsigned int> indices,
          std::vector<Texture> textures);

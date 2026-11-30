@@ -19,12 +19,21 @@ Mesh& Mesh::operator=(Mesh&& other) noexcept
     if (this != &other)
     {
         release();
+
         vertices = std::move(other.vertices);
         indices = std::move(other.indices);
         textures = std::move(other.textures);
+
         diffuseColor = other.diffuseColor;
         specularColor = other.specularColor;
         shininess = other.shininess;
+        
+        alphaMode = other.alphaMode;
+        alphaCutoff = other.alphaCutoff;
+        opacity = other.opacity;
+
+        localCenter = other.localCenter;
+        
         VAO = std::exchange(other.VAO, 0);
         VBO = std::exchange(other.VBO, 0);
         EBO = std::exchange(other.EBO, 0);
@@ -69,6 +78,10 @@ size_t Mesh::bindMaterial(Shader& shader) const
     shader.setVec3("material.specularColor", specularColor);
     shader.setFloat("material.shininess", shininess);
 
+    shader.setInt("material.alphaMode", static_cast<int>(alphaMode));
+    shader.setFloat("material.alphaCutoff", alphaCutoff);
+    shader.setFloat("material.opacity", opacity);
+
     return usedCount;
 }
 
@@ -81,9 +94,25 @@ void Mesh::DrawGeometry() const
 
 void Mesh::setupMesh()
 {
+    const auto& points = vertices;
+    if (!points.empty())
+    {
+        glm::vec3 low = points.front().Position;
+        glm::vec3 high = low;
+
+        for (const auto& v : points)
+        {
+            low = glm::min(low, v.Position);
+            high = glm::max(high, v.Position);
+        }
+
+        localCenter = (low + high) * 0.5f;
+    }
+
     glGenVertexArrays(1, &VAO);
     glGenBuffers(1, &VBO);
     glGenBuffers(1, &EBO);
+
     glBindVertexArray(VAO);
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
     glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(Vertex), vertices.data(), GL_STATIC_DRAW);

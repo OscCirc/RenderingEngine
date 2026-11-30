@@ -1,10 +1,12 @@
 #pragma once
+#include <vector>
 #include <shader.h>
 #include <filesystem>
 #include <glm/glm.hpp>
 
+class Mesh;
 class Camera;
-struct Scene;
+class Scene;
 
 class Renderer
 {
@@ -18,9 +20,33 @@ private:
 	Shader litShader;
 	Shader outlineShader;
 
-	void drawOpaque(const Scene& scene, const glm::vec3& cameraPosition,
-					const glm::mat4& view, const glm::mat4& projection);
+	struct DrawItem
+	{
+		const Mesh* mesh;
+		glm::mat4 transform;
+		bool writeOutlineStencil = false;
+		float viewDepth = 0.0f;
+	};
 
-	void drawOutlines(const Scene& scene,
-					const glm::mat4& view, const glm::mat4& projection);
+	struct DrawLists
+	{
+		std::vector<DrawItem> opaque;
+		std::vector<DrawItem> outlines;
+		std::vector<DrawItem> transparent;
+	};
+
+	struct RenderView
+	{
+		glm::mat4 projection;
+		glm::mat4 view;
+		glm::vec3 cameraPosition;
+	};
+
+	DrawLists buildDrawLists(const Scene& scene, const RenderView& renderView);
+
+	void drawOpaque(const Scene& scene, const std::vector<DrawItem>& items, const RenderView& renderView);
+
+	void drawOutlines(const Scene& scene, const std::vector<DrawItem>& items, const RenderView& renderView);
+
+	void drawTransparent(const Scene& scene, const std::vector<DrawItem>& items, const RenderView& renderView);
 };

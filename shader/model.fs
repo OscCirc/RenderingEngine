@@ -4,15 +4,25 @@ in vec2 TexCoords;
 in vec3 FragPosition;
 out vec4 FragColor;
 
+const int ALPHA_MASK = 1;
+const int ALPHA_BLEND = 2;
+
 struct Material {
     sampler2D texture_diffuse1;
     sampler2D texture_specular1;
+
     bool hasDiffuseMap;
     bool hasSpecularMap;
+
     vec3 diffuseColor;
     vec3 specularColor;
     float shininess;
+
+    int alphaMode;
+    float alphaCutoff;
+    float opacity;
 };
+
 uniform Material material;
 uniform vec3 cameraPosition;
 uniform vec3 lightPosition;
@@ -28,17 +38,29 @@ float LinearizeDepth(float depth)
 
 void main()
 {
-    vec3 albedo = material.hasDiffuseMap
-        ? texture(material.texture_diffuse1, TexCoords).rgb : material.diffuseColor;
+    vec4 baseColor = material.hasDiffuseMap ? 
+        texture(material.texture_diffuse1, TexCoords) : vec4(material.diffuseColor, 1.0);
+
+    // Alpha cutoff
+    if(material.alphaMode == ALPHA_MASK && baseColor.a < material.alphaCutoff)
+        discard;
+
+    vec3 albedo = baseColor.rgb;
+    
     vec3 specular = material.hasSpecularMap
         ? texture(material.texture_specular1, TexCoords).rgb : material.specularColor;
+
     vec3 normal = normalize(Normal);
     vec3 lightDir = normalize(lightPosition - FragPosition);
     vec3 viewDir = normalize(cameraPosition - FragPosition);
     float diffuse = max(dot(normal, lightDir), 0.0);
     float highlight = diffuse > 0.0
         ? pow(max(dot(viewDir, reflect(-lightDir, normal)), 0.0), material.shininess) : 0.0;
-    FragColor = vec4((0.2 + 0.8 * diffuse) * albedo + 0.5 * highlight * specular, 1.0);
+
+    vec3 litColor = (0.2 + 0.8 * diffuse) * albedo + 0.5 * highlight * specular;
+    float alpha = material.alphaMode == ALPHA_BLEND ? material.opacity * baseColor.a : 1.0f;
+
+    FragColor = vec4(litColor, alpha);
     //float depth = LinearizeDepth(gl_FragCoord.z);
 
     // 用 0～10 个世界单位显示黑到白，增强当前场景的对比度

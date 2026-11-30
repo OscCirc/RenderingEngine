@@ -1,0 +1,4 @@
+newmtl glass_window
+Kd 1.0 1.0 1.0
+Ks 0.0 0.0 0.0
+map_Kd blending_transparent_window.png
