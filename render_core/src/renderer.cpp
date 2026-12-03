@@ -256,6 +256,7 @@ void Renderer::drawToWindow(int width, int height, GLuint texture, bool depthVie
 	screenShader.setInt("sceneColor", 0);
 	screenShader.setBool("grayscale", grayscale);
 	screenShader.setBool("depthView", depthView);
+	screenShader.setFloat("exposure", exposure);
 
 	glActiveTexture(GL_TEXTURE0);
 	glBindTexture(GL_TEXTURE_2D, texture);

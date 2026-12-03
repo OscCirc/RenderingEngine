@@ -88,7 +88,7 @@ void main()
     vec3 ambient = 0.2 * albedo;
     vec3 direct = 0.8 * diffuse * albedo + 0.5 * highlight * specular;
     vec3 litColor = ambient + visibility * direct;
-    
+
     if(hasEnvironment && material.reflectivity > 0.0)
     {
         vec3 reflectionDir = reflect(-viewDir, normal);
@@ -98,6 +98,8 @@ void main()
     float alpha = material.alphaMode == ALPHA_BLEND ? material.opacity * baseColor.a : 1.0f;
 
     FragColor = vec4(litColor, alpha);
+    // FragColor = vec4(vec3(FragPosition.x < 0.0 ? 1.0 : 4.0), 1.0);
+    return;
     //float depth = LinearizeDepth(gl_FragCoord.z);
 
     // 用 0～10 个世界单位显示黑到白，增强当前场景的对比度

@@ -27,6 +27,6 @@ private:
     Mesh processMesh(const aiMesh* mesh, const aiScene* scene, const aiMatrix4x4& transform);
     std::vector<Texture> loadMaterialTextures(const aiMaterial* material, aiTextureType type,
                                              const std::string& typeName, const aiScene* scene);
-    unsigned int loadTexture(const std::string& path, const aiScene* scene);
+    unsigned int loadTexture(const std::string& path, const aiScene* scene, const GLint format);
     void releaseTextures();
 };

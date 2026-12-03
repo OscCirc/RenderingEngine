@@ -36,6 +36,8 @@ private:
 	ShadowMap shadowMap;
 	GLuint shadowUnit;
 
+	float exposure = 1.0f;
+
 	struct DrawItem
 	{
 		const Mesh* mesh;

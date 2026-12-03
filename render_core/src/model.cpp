@@ -133,7 +133,10 @@ std::vector<Texture> Model::loadMaterialTextures(const aiMaterial* material, aiT
             textures.push_back({cached->id, typeName, path});
             continue;
         }
-        const unsigned int id = loadTexture(path, scene);
+
+        const GLint internalFormat = type == aiTextureType_DIFFUSE ? GL_SRGB8_ALPHA8 : GL_RGBA;
+
+        const unsigned int id = loadTexture(path, scene, internalFormat);
         if (id)
         {
             Texture texture{id, typeName, path};
@@ -144,7 +147,7 @@ std::vector<Texture> Model::loadMaterialTextures(const aiMaterial* material, aiT
     return textures;
 }
 
-unsigned int Model::loadTexture(const std::string& path, const aiScene* scene)
+unsigned int Model::loadTexture(const std::string& path, const aiScene* scene, const GLint format)
 {
     int width = 0, height = 0, channels = 0;
     unsigned char* pixels = nullptr;
@@ -167,10 +170,10 @@ unsigned int Model::loadTexture(const std::string& path, const aiScene* scene)
     glGenTextures(1, &id);
     glBindTexture(GL_TEXTURE_2D, id);
     if (embedded && embedded->mHeight > 0)
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, embedded->mWidth, embedded->mHeight,
+        glTexImage2D(GL_TEXTURE_2D, 0, format, embedded->mWidth, embedded->mHeight,
                      0, GL_BGRA, GL_UNSIGNED_BYTE, embedded->pcData);
     else
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+        glTexImage2D(GL_TEXTURE_2D, 0, format, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
     glGenerateMipmap(GL_TEXTURE_2D);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
