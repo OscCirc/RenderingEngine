@@ -62,7 +62,7 @@ size_t Mesh::bindMaterial(Shader& shader) const
     size_t usedCount = 0;
     for (const Texture& texture : textures)
     {
-        if (usedCount >= static_cast<size_t>(maxUnits))  break;
+        if (usedCount >= static_cast<size_t>(maxUnits - 2))  break;
 
         unsigned int number = texture.type == "texture_diffuse" ? diffuseNr++ : specularNr++;
         const std::string name = "material." + texture.type + std::to_string(number);

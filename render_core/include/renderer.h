@@ -34,6 +34,7 @@ private:
 
 	Shader shadowShader;
 	ShadowMap shadowMap;
+	GLuint shadowUnit;
 
 	struct DrawItem
 	{

@@ -19,7 +19,7 @@ RenderTarget::~RenderTarget()
 void RenderTarget::bindForDrawing(int width, int height)
 {
 	glBindFramebuffer(GL_FRAMEBUFFER, fbo_);
-	if (width_ != width && height_ != height)
+	if (width_ != width || height_ != height)
 	{
 		glBindTexture(GL_TEXTURE_2D, color_);
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
