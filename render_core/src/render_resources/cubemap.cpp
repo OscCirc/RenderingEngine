@@ -1,4 +1,4 @@
-#include "cubemap.h"
+#include "render_resources/cubemap.h"
 #include "stb_image.h"
 #include <string>
 #include <memory>

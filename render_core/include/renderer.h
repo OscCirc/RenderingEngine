@@ -4,7 +4,8 @@
 #include <filesystem>
 #include <glm/glm.hpp>
 
-#include "render_target.h"
+#include "render_resources/render_target.h"
+#include "render_resources/shadow_map.h"
 
 class Mesh;
 class Camera;
@@ -31,6 +32,9 @@ private:
 	Shader skyboxShader;
 	GLuint skyboxUnit;
 
+	Shader shadowShader;
+	ShadowMap shadowMap;
+
 	struct DrawItem
 	{
 		const Mesh* mesh;
@@ -51,9 +55,13 @@ private:
 		glm::mat4 projection;
 		glm::mat4 view;
 		glm::vec3 cameraPosition;
+
+		glm::mat4 directionalLightVP;
 	};
 
 	DrawLists buildDrawLists(const Scene& scene, const RenderView& renderView);
+
+	void drawShadowDepth(const Scene& scene, const std::vector<DrawItem>& items);
 
 	void drawOpaque(const Scene& scene, const std::vector<DrawItem>& items, const RenderView& renderView);
 
@@ -61,7 +69,7 @@ private:
 
 	void drawTransparent(const Scene& scene, const std::vector<DrawItem>& items, const RenderView& renderView);
 
-	void drawToWindow(int width, int height, bool grayscale);
+	void drawToWindow(int width, int height, GLuint texture, bool depthView = false, bool grayscale = false);
 
 	void drawSkybox(const Scene& scene, const RenderView& renderView);
 

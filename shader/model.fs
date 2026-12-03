@@ -28,6 +28,7 @@ struct Material {
 uniform Material material;
 uniform vec3 cameraPosition;
 uniform vec3 lightPosition;
+uniform vec3 lightDirection;
 
 uniform samplerCube environmentMap;
 uniform bool hasEnvironment;
@@ -56,7 +57,8 @@ void main()
         ? texture(material.texture_specular1, TexCoords).rgb : material.specularColor;
 
     vec3 normal = normalize(Normal);
-    vec3 lightDir = normalize(lightPosition - FragPosition);
+    // vec3 lightDir = normalize(lightPosition - FragPosition);
+    vec3 lightDir = normalize(-lightDirection);
     vec3 viewDir = normalize(cameraPosition - FragPosition);
     float diffuse = max(dot(normal, lightDir), 0.0);
     float highlight = diffuse > 0.0

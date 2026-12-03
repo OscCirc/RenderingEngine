@@ -5,10 +5,18 @@ out vec4 FragColor;
 
 uniform sampler2D sceneColor;
 uniform bool grayscale;
+uniform bool depthView;
 
 void main()
 {
-    vec3 color = texture(sceneColor, uv).rgb;
+    vec4 sampleValue = texture(sceneColor, uv);
+    if(depthView)
+    {
+        FragColor = vec4(vec3(sampleValue.r), 1.0);
+        return;
+    }
+    
+    vec3 color = sampleValue.rgb;
 
     if(grayscale)
     {

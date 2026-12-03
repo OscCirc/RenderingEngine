@@ -94,23 +94,15 @@ void runViewerLoop(GLFWwindow* window, const std::string& modelPath, Camera& cam
     Renderer renderer(root / "shader");
     Scene scene;
 
-    Model& model = scene.LoadModel(modelPath);
-    Model& mirrorModel = scene.LoadModel(modelPath);
-    for (Mesh& mesh : mirrorModel.meshes)
-        mesh.reflectivity = 1.0f;
-
-    
-    const glm::mat4 left = glm::translate(
-        glm::mat4(1.0f), glm::vec3(-1.1f, 0.0f, -1.5f));
-    const glm::mat4 right = glm::translate(
-        glm::mat4(1.0f), glm::vec3(1.1f, 0.0f, -1.5f));
-    scene.instances.push_back({std::cref(model), left, true});
-    scene.instances.push_back({ std::cref(mirrorModel), right, false });
+    Add_basic(scene, modelPath);
 
     // Test
     Add_glass(scene);
     Add_grass(scene);
     Add_Sky(scene);
+    Add_Ground(scene);
+
+    scene.update();
 
     glfwSwapInterval(1);
     double lastFrame = glfwGetTime();
