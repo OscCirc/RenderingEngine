@@ -6,14 +6,25 @@
 
 Renderer::Renderer(const std::filesystem::path& shaderDirectory)
 	:litShader((shaderDirectory / "shader.vs").string(), (shaderDirectory / "model.fs").string()),
-     outlineShader((shaderDirectory / "shader.vs").string(), (shaderDirectory / "outline.fs").string())
+     outlineShader((shaderDirectory / "shader.vs").string(), (shaderDirectory / "outline.fs").string()),
+	screenShader((shaderDirectory / "screen.vs").string(), (shaderDirectory / "screen.fs").string()),
+	skyboxShader((shaderDirectory / "skybox.vs").string(),	(shaderDirectory / "skybox.fs").string())
 {
+	glGenVertexArrays(1, &screenVAO);
 
+	GLint maxUnits = 0;
+	glGetIntegerv(GL_MAX_IMAGE_UNITS, &maxUnits);
+	skyboxUnit = maxUnits - 1;
+}
+
+Renderer::~Renderer()
+{
+	glDeleteVertexArrays(1, &screenVAO);
 }
 
 void Renderer::render(const Scene & scene, const Camera& camera, int framebufferWidth, int framebufferHeight)
 {
-	glBindFramebuffer(GL_FRAMEBUFFER, 0);
+	screenRenderTarget.bindForDrawing(framebufferWidth, framebufferHeight);
 	glViewport(0, 0, framebufferWidth, framebufferHeight);
 
 	// face culling
@@ -36,8 +47,10 @@ void Renderer::render(const Scene & scene, const Camera& camera, int framebuffer
 	const DrawLists drawLists = buildDrawLists(scene, renderView);
 
 	drawOpaque(scene, drawLists.opaque, renderView);
+	drawSkybox(scene, renderView);
 	drawOutlines(scene, drawLists.outlines, renderView);
 	drawTransparent(scene, drawLists.transparent, renderView);
+	drawToWindow(framebufferWidth, framebufferHeight, false);
 }
 
 Renderer::DrawLists Renderer::buildDrawLists(const Scene& scene, const RenderView& renderView)
@@ -89,6 +102,13 @@ void Renderer::drawOpaque(const Scene& scene, const std::vector<DrawItem>& items
 	glStencilMask(0xFF);
 	glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
 
+	glActiveTexture(GL_TEXTURE0 + skyboxUnit);
+	if (scene.hasEnvironment())
+		scene.getEnvironment().bind();
+	else
+		glBindTexture(GL_TEXTURE_CUBE_MAP, 0);
+	glActiveTexture(GL_TEXTURE0);
+
 	auto projection = renderView.projection;
 	auto view = renderView.view;
 	auto cameraPosition = renderView.cameraPosition;
@@ -98,6 +118,8 @@ void Renderer::drawOpaque(const Scene& scene, const std::vector<DrawItem>& items
 	litShader.setMat4("view", view);
 	litShader.setVec3("cameraPosition", cameraPosition);
 	litShader.setVec3("lightPosition", scene.lightPosition);
+	litShader.setBool("hasEnvironment", scene.hasEnvironment());
+	litShader.setInt("environmentMap", skyboxUnit);
 
 	for (const DrawItem& item : items)
 	{
@@ -149,6 +171,13 @@ void Renderer::drawTransparent(const Scene &scene, const std::vector<DrawItem>& 
 
 	glDisable(GL_STENCIL_TEST);
 
+	glActiveTexture(GL_TEXTURE0 + skyboxUnit);
+	if (scene.hasEnvironment())
+		scene.getEnvironment().bind();
+	else
+		glBindTexture(GL_TEXTURE_CUBE_MAP, 0);
+	glActiveTexture(GL_TEXTURE0);
+
 	auto projection = renderView.projection;
 	auto view = renderView.view;
 	auto cameraPosition = renderView.cameraPosition;
@@ -158,6 +187,8 @@ void Renderer::drawTransparent(const Scene &scene, const std::vector<DrawItem>& 
 	litShader.setMat4("view", view);
 	litShader.setVec3("cameraPosition", cameraPosition);
 	litShader.setVec3("lightPosition", scene.lightPosition);
+	litShader.setBool("hasEnvironment", scene.hasEnvironment());
+	litShader.setInt("environmentMap", skyboxUnit);
 
 	for (const DrawItem& item : items)
 	{
@@ -168,6 +199,63 @@ void Renderer::drawTransparent(const Scene &scene, const std::vector<DrawItem>& 
 
 	glDepthMask(GL_TRUE);
 	glDisable(GL_BLEND);
+}
+
+void Renderer::drawToWindow(int width, int height, bool grayscale)
+{
+	glBindFramebuffer(GL_FRAMEBUFFER, 0);
+	glViewport(0, 0, width, height);
+
+	glDisable(GL_DEPTH_TEST);
+	glDisable(GL_STENCIL_TEST);
+	glDisable(GL_BLEND);
+	glDisable(GL_CULL_FACE);
+
+	screenShader.use();
+	screenShader.setInt("sceneColor", 0);
+	screenShader.setBool("grayscale", grayscale);
+
+	glActiveTexture(GL_TEXTURE0);
+	glBindTexture(GL_TEXTURE_2D, screenRenderTarget.colorTexture());
+	glBindVertexArray(screenVAO);
+
+	glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+
+	glBindVertexArray(0);
+	glBindTexture(GL_TEXTURE_2D, 0);
+}
+
+void Renderer::drawSkybox(const Scene& scene, const RenderView& renderView)
+{
+	if (!scene.hasEnvironment())	return;
+
+	glEnable(GL_DEPTH_TEST);
+	glDepthFunc(GL_LEQUAL);
+	glDepthMask(GL_FALSE);
+
+	glDisable(GL_BLEND);
+	glDisable(GL_STENCIL_TEST);
+	glDisable(GL_CULL_FACE);
+
+	auto projection = renderView.projection;
+	auto view = renderView.view;
+
+	skyboxShader.use();
+	skyboxShader.setMat4("projection", projection);
+	skyboxShader.setMat4("viewRotation", glm::mat4(glm::mat3(view)));
+	skyboxShader.setInt("environment", 0);
+
+	glActiveTexture(GL_TEXTURE0);
+	scene.getEnvironment().bind();
+	glBindVertexArray(screenVAO);
+
+	glDrawArrays(GL_TRIANGLES, 0, 36);
+
+	glBindVertexArray(0);
+	glBindTexture(GL_TEXTURE_CUBE_MAP, 0);
+
+	glDepthFunc(GL_LESS);
+	glDepthMask(GL_TRUE);
 }
 
 void Renderer::applyFaceCulling(const Mesh& mesh)

@@ -21,11 +21,16 @@ struct Material {
     int alphaMode;
     float alphaCutoff;
     float opacity;
+
+    float reflectivity;
 };
 
 uniform Material material;
 uniform vec3 cameraPosition;
 uniform vec3 lightPosition;
+
+uniform samplerCube environmentMap;
+uniform bool hasEnvironment;
 
 float LinearizeDepth(float depth)
 {
@@ -58,6 +63,12 @@ void main()
         ? pow(max(dot(viewDir, reflect(-lightDir, normal)), 0.0), material.shininess) : 0.0;
 
     vec3 litColor = (0.2 + 0.8 * diffuse) * albedo + 0.5 * highlight * specular;
+    if(hasEnvironment && material.reflectivity > 0.0)
+    {
+        vec3 reflectionDir = reflect(-viewDir, normal);
+        vec3 reflectionColor = texture(environmentMap, reflectionDir).rgb;
+        litColor = mix(litColor, reflectionColor, material.reflectivity);
+    }
     float alpha = material.alphaMode == ALPHA_BLEND ? material.opacity * baseColor.a : 1.0f;
 
     FragColor = vec4(litColor, alpha);

@@ -68,7 +68,7 @@ GLFWwindow* createViewerWindow(ViewerInput& input)
 {
     if (!glfwInit()) throw std::runtime_error("Failed to initialize GLFW");
 
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_STENCIL_BITS, 8);
@@ -95,17 +95,22 @@ void runViewerLoop(GLFWwindow* window, const std::string& modelPath, Camera& cam
     Scene scene;
 
     Model& model = scene.LoadModel(modelPath);
+    Model& mirrorModel = scene.LoadModel(modelPath);
+    for (Mesh& mesh : mirrorModel.meshes)
+        mesh.reflectivity = 1.0f;
+
     
     const glm::mat4 left = glm::translate(
         glm::mat4(1.0f), glm::vec3(-1.1f, 0.0f, -1.5f));
     const glm::mat4 right = glm::translate(
         glm::mat4(1.0f), glm::vec3(1.1f, 0.0f, -1.5f));
     scene.instances.push_back({std::cref(model), left, true});
-    scene.instances.push_back({std::cref(model), right, false});   
+    scene.instances.push_back({ std::cref(mirrorModel), right, false });
 
     // Test
     Add_glass(scene);
     Add_grass(scene);
+    Add_Sky(scene);
 
     glfwSwapInterval(1);
     double lastFrame = glfwGetTime();

@@ -43,6 +43,8 @@ public:
     float opacity = 1.0f;
     bool doubleSided = false;
 
+    float reflectivity = 0.0f;
+
     glm::vec3 localCenter{ 0.0f };
 
     Mesh(std::vector<Vertex> vertices, std::vector<unsigned int> indices,

@@ -33,6 +33,8 @@ Mesh& Mesh::operator=(Mesh&& other) noexcept
         opacity = other.opacity;
         doubleSided = other.doubleSided;
 
+        reflectivity = other.reflectivity;
+
         localCenter = other.localCenter;
         
         VAO = std::exchange(other.VAO, 0);
@@ -82,6 +84,8 @@ size_t Mesh::bindMaterial(Shader& shader) const
     shader.setInt("material.alphaMode", static_cast<int>(alphaMode));
     shader.setFloat("material.alphaCutoff", alphaCutoff);
     shader.setFloat("material.opacity", opacity);
+
+    shader.setFloat("material.reflectivity", reflectivity);
 
     return usedCount;
 }

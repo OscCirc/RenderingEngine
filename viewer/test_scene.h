@@ -48,3 +48,14 @@ void Add_glass(Scene& scene)
     scene.instances.push_back({ std::cref(redPane),  redTransform,  false });
     scene.instances.push_back({ std::cref(bluePane), blueTransform, false });
 }
+
+void Add_Sky(Scene& scene)
+{
+    const std::filesystem::path root(OPENGL_PRACTICE_SOURCE_DIR);
+    const auto sky = root / "resources/skyboxes/day";
+    scene.LoadEnvironment(Cubemap::Faces{
+        sky / "right.jpg", sky / "left.jpg",
+        sky / "top.jpg",   sky / "bottom.jpg",
+        sky / "front.jpg", sky / "back.jpg"
+        });
+}
