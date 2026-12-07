@@ -34,12 +34,15 @@ target_include_directories(glm INTERFACE
 )
 
 file(GLOB_RECURSE RENDER_CORE_FILES CONFIGURE_DEPENDS
-    "render_core/src/*.cpp" "render_core/src/*.h" "render_core/src/*.hpp"
-    "render_core/include/*.h" "render_core/include/*.hpp"
+    "render_core/*.cpp"
+    "render_core/*.h"
+    "render_core/*.hpp"
 )
+
 add_library(RenderCore STATIC ${RENDER_CORE_FILES})
 source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}/render_core" FILES ${RENDER_CORE_FILES})
-target_include_directories(RenderCore PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/render_core/include")
+
+target_include_directories(RenderCore PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/render_core")
 target_compile_features(RenderCore PUBLIC cxx_std_17)
 target_link_libraries(RenderCore PUBLIC glad glm assimp::assimp)
 

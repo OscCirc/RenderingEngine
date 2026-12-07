@@ -1,8 +1,8 @@
 #pragma once
 #include <memory>
 
-#include <scene.h>
-#include <model.h>
+#include "scene/scene.h"
+#include "model/model.h"
 #include <glm/glm.hpp>
 
 void Add_basic(Scene& scene, const std::string& modelPath)

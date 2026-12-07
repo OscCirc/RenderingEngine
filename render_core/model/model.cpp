@@ -1,5 +1,5 @@
 #include "model.h"
-#include "stb_image.h"
+#include "image/stb_image.h"
 
 #include <assimp/Importer.hpp>
 #include <assimp/postprocess.h>

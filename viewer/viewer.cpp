@@ -1,9 +1,9 @@
 #include "viewer.h"
 
-#include "camera.h"
-#include "model.h"
-#include "renderer.h"
-#include "scene.h"
+#include "scene/camera.h"
+#include "model/model.h"
+#include "rendering/renderer.h"
+#include "scene/scene.h"
 
 #include "test_scene.h"
 

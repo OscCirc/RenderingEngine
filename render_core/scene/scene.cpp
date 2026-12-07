@@ -1,4 +1,4 @@
-#include "scene.h"
+#include "scene/scene.h"
 #include <cmath>
 
 Model& Scene::LoadModel(const std::string& path)

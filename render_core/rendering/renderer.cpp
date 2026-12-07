@@ -1,6 +1,6 @@
-#include <renderer.h>
-#include <camera.h>
-#include <scene.h>
+#include "rendering/renderer.h"
+#include "scene/camera.h"
+#include "scene/scene.h"
 
 #include <algorithm>
 

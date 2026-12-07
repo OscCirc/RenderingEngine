@@ -1,5 +1,5 @@
 #pragma once
-#include "model.h"
+#include "model/model.h"
 #include "render_resources/cubemap.h"
 
 #include <glm/glm.hpp>

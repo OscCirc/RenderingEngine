@@ -1,6 +1,6 @@
 #pragma once
 
-#include "mesh.h"
+#include "model/mesh.h"
 #include <assimp/scene.h>
 #include <filesystem>
 

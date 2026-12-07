@@ -1,4 +1,4 @@
-#include <shader.h>
+#include "render_resources/shader.h"
 
 namespace {
 

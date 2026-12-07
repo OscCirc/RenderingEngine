@@ -1,6 +1,6 @@
 #pragma once
 
-#include "shader.h"
+#include "render_resources/shader.h"
 
 #include <string>
 #include <vector>

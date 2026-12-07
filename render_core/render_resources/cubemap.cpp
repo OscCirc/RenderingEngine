@@ -1,5 +1,5 @@
 #include "render_resources/cubemap.h"
-#include "stb_image.h"
+#include "image/stb_image.h"
 #include <string>
 #include <memory>
 #include <stdexcept>

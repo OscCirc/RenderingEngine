@@ -1,6 +1,6 @@
 #pragma once
 #include <vector>
-#include <shader.h>
+#include "render_resources/shader.h"
 #include <filesystem>
 #include <glm/glm.hpp>
 
