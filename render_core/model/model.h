@@ -1,32 +1,46 @@
 #pragma once
-
+#include <glad/glad.h>
+#include "model/material.h"
 #include "model/mesh.h"
 #include <assimp/scene.h>
 #include <filesystem>
+
+struct ModelPart
+{
+    Mesh mesh;
+    unsigned int materialSlot;
+};
+
+struct CachedTexture
+{
+    std::string path;
+    GLint internalFormat;
+    unsigned int id;
+};
 
 // Static models: node transforms are baked into vertices during import.
 // As with Mesh, the OpenGL context must outlive this object.
 class Model
 {
 public:
-    std::vector<Mesh> meshes;
-    std::vector<Texture> textures_loaded;   // 避免重复加载并方便统一管理
+    std::vector<ModelPart> parts;
+    std::vector<Material> materials;
 
     explicit Model(const std::string& path);
     ~Model();
     Model(const Model&) = delete;
     Model& operator=(const Model&) = delete;
 
-    void Draw(Shader& shader) const;
-    void DrawGeometry() const;
-
 private:
     std::filesystem::path directory;
+    std::vector<CachedTexture> textures_loaded;
+
     void loadModel(const std::string& path);
-    void processNode(const aiNode* node, const aiScene* scene, const aiMatrix4x4& parentTransform);
-    Mesh processMesh(const aiMesh* mesh, const aiScene* scene, const aiMatrix4x4& transform);
-    std::vector<Texture> loadMaterialTextures(const aiMaterial* material, aiTextureType type,
-                                             const std::string& typeName, const aiScene* scene);
-    unsigned int loadTexture(const std::string& path, const aiScene* scene, const GLint format);
+    void processNode(const aiNode* node, const aiScene* modelScene, const aiMatrix4x4& parentTransform);
+    Mesh processMesh(const aiMesh* mesh, const aiMatrix4x4& transform);
+    Material processMaterial(const aiMaterial* source, const aiScene* modelScene);
+    std::vector<MaterialTexture> loadMaterialTextures(const aiMaterial* source, TextureUsage usage, const aiScene* modelScene);
+    unsigned int loadTexture(const std::string& path, const aiScene* modelScene, const GLint format);
     void releaseTextures();
+
 };

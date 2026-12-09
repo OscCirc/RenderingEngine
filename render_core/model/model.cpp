@@ -18,54 +18,60 @@ Model::~Model() { releaseTextures(); }
 
 void Model::releaseTextures()
 {
-    for (const Texture& texture : textures_loaded)
+    for (const CachedTexture& texture : textures_loaded)
         glDeleteTextures(1, &texture.id);
     textures_loaded.clear();
-}
-
-void Model::Draw(Shader& shader) const
-{
-    for (const Mesh& mesh : meshes) mesh.Draw(shader);
-}
-
-void Model::DrawGeometry() const
-{
-    for (const Mesh& mesh : meshes) mesh.DrawGeometry();
 }
 
 void Model::loadModel(const std::string& path)
 {
     Assimp::Importer importer;
-    const aiScene* scene = importer.ReadFile(path,
+    const aiScene* modelScene = importer.ReadFile(path,
         aiProcess_Triangulate | aiProcess_FlipUVs | aiProcess_GenSmoothNormals);
-    if (!scene || (scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE) || !scene->mRootNode)
+    if (!modelScene || (modelScene->mFlags & AI_SCENE_FLAGS_INCOMPLETE) || !modelScene->mRootNode)
         throw std::runtime_error("ASSIMP: " + path + ": " + importer.GetErrorString());
 
     directory = std::filesystem::path(path).parent_path();
-    processNode(scene->mRootNode, scene, aiMatrix4x4());
-    if (meshes.empty()) throw std::runtime_error("Model contains no triangle meshes: " + path);
-    std::cout << "Loaded model: " << path << " (" << meshes.size() << " meshes, "
-              << textures_loaded.size() << " textures)\n";
+
+    materials.reserve(modelScene->mNumMaterials);
+    for (unsigned int i = 0; i < modelScene->mNumMaterials; ++i)
+        materials.push_back(processMaterial(modelScene->mMaterials[i], modelScene));
+
+    processNode(modelScene->mRootNode, modelScene, aiMatrix4x4());
+    if (parts.empty()) throw std::runtime_error("Model contains no triangle meshes: " + path);
+
+    std::cout << "Loaded model: " << path << " (" << parts.size() << " parts, "
+        << materials.size() << " materials, "
+        << textures_loaded.size() << " textures)\n";
 }
 
-void Model::processNode(const aiNode* node, const aiScene* scene, const aiMatrix4x4& parentTransform)
+void Model::processNode(const aiNode* node, const aiScene* modelScene, const aiMatrix4x4& parentTransform)
 {
     const aiMatrix4x4 transform = parentTransform * node->mTransformation;
     for (unsigned int i = 0; i < node->mNumMeshes; ++i)
     {
-        const aiMesh* mesh = scene->mMeshes[node->mMeshes[i]];
-        if (mesh->mPrimitiveTypes & aiPrimitiveType_TRIANGLE)
-            meshes.push_back(processMesh(mesh, scene, transform));
+        const aiMesh* mesh = modelScene->mMeshes[node->mMeshes[i]];
+        if (!(mesh->mPrimitiveTypes & aiPrimitiveType_TRIANGLE))
+            continue;
+
+        unsigned int slot = mesh->mMaterialIndex;
+        if (slot >= modelScene->mNumMaterials)
+        {
+            // 
+            slot = modelScene->mNumMaterials;
+            if (materials.size() == slot)
+                materials.emplace_back();
+        }
+        parts.push_back({ processMesh(mesh, transform), slot });
     }
     for (unsigned int i = 0; i < node->mNumChildren; ++i)
-        processNode(node->mChildren[i], scene, transform);
+        processNode(node->mChildren[i], modelScene, transform);
 }
 
-Mesh Model::processMesh(const aiMesh* mesh, const aiScene* scene, const aiMatrix4x4& transform)
+Mesh Model::processMesh(const aiMesh* mesh, const aiMatrix4x4& transform)
 {
     std::vector<Vertex> vertices;
     std::vector<unsigned int> indices;
-    std::vector<Texture> textures;
     vertices.reserve(mesh->mNumVertices);
     indices.reserve(mesh->mNumFaces * 3);
     aiMatrix3x3 normalTransform(transform);
@@ -77,8 +83,7 @@ Mesh Model::processMesh(const aiMesh* mesh, const aiScene* scene, const aiMatrix
         vertex.Position = {position.x, position.y, position.z};
         if (mesh->HasNormals())
         {
-            aiVector3D normal = normalTransform * mesh->mNormals[i];
-            if (normal.SquareLength() > 0.0f) normal.Normalize();
+            aiVector3D normal = (normalTransform * mesh->mNormals[i]).Normalize();
             vertex.Normal = {normal.x, normal.y, normal.z};
         }
         if (mesh->HasTextureCoords(0))
@@ -92,59 +97,76 @@ Mesh Model::processMesh(const aiMesh* mesh, const aiScene* scene, const aiMatrix
             indices.insert(indices.end(), face.mIndices, face.mIndices + 3);
     }
 
-    const aiMaterial* material = mesh->mMaterialIndex < scene->mNumMaterials
-        ? scene->mMaterials[mesh->mMaterialIndex] : nullptr;
-    if (material)
-    {
-        textures = loadMaterialTextures(material, aiTextureType_DIFFUSE, "texture_diffuse", scene);
-        auto specular = loadMaterialTextures(material, aiTextureType_SPECULAR, "texture_specular", scene);
-        textures.insert(textures.end(), specular.begin(), specular.end());
-    }
-    Mesh result(std::move(vertices), std::move(indices), std::move(textures));
-    if (material)
-    {
-        aiColor3D color;
-        if (material->Get(AI_MATKEY_COLOR_DIFFUSE, color) == AI_SUCCESS)
-            result.diffuseColor = {color.r, color.g, color.b};
-        if (material->Get(AI_MATKEY_COLOR_SPECULAR, color) == AI_SUCCESS)
-            result.specularColor = {color.r, color.g, color.b};
-        float shininess = 32.0f;
-        if (material->Get(AI_MATKEY_SHININESS, shininess) == AI_SUCCESS)
-            result.shininess = std::max(shininess, 1.0f);
-    }
+    return Mesh(std::move(vertices), std::move(indices));
+}
+
+Material Model::processMaterial(const aiMaterial* source, const aiScene* modelScene)
+{
+    Material result;
+
+    result.textures = loadMaterialTextures(source, TextureUsage::Diffuse, modelScene);
+    auto specularMaps = loadMaterialTextures(source, TextureUsage::Specular, modelScene);
+    result.textures.insert(result.textures.end(),
+        specularMaps.begin(), specularMaps.end());
+
+    aiColor3D color;
+    if (source->Get(AI_MATKEY_COLOR_DIFFUSE, color) == AI_SUCCESS)
+        result.diffuseColor = { color.r, color.g, color.b };
+
+    if (source->Get(AI_MATKEY_COLOR_SPECULAR, color) == AI_SUCCESS)
+        result.specularColor = { color.r, color.g, color.b };
+
+    float shininess;
+    if (source->Get(AI_MATKEY_SHININESS, shininess) == AI_SUCCESS)
+        result.shininess = std::max(shininess, 1.0f);
+
     return result;
 }
 
-std::vector<Texture> Model::loadMaterialTextures(const aiMaterial* material, aiTextureType type,
-                                                const std::string& typeName, const aiScene* scene)
+std::vector<MaterialTexture> Model::loadMaterialTextures(const aiMaterial* source, TextureUsage usage, const aiScene* modelScene)
 {
-    std::vector<Texture> textures;
-    for (unsigned int i = 0; i < material->GetTextureCount(type); ++i)
+    aiTextureType assimpType;
+    GLint internalFormat;
+
+    switch (usage)
+    {
+    case TextureUsage::Diffuse:
+        assimpType = aiTextureType_DIFFUSE;
+        internalFormat = GL_SRGB8_ALPHA8;
+        break;
+    case TextureUsage::Specular:
+        assimpType = aiTextureType_SPECULAR;
+        internalFormat = GL_RGBA;
+        break;
+    default:
+        throw std::logic_error("Unsupported material texture usage");
+    }
+
+    std::vector<MaterialTexture> materialTextures;
+    for (unsigned int i = 0; i < source->GetTextureCount(assimpType); ++i)
     {
         aiString texturePath;
-        if (material->GetTexture(type, i, &texturePath) != AI_SUCCESS) continue;
+        if (source->GetTexture(assimpType, i, &texturePath) != AI_SUCCESS) continue;
+
         std::string path = texturePath.C_Str();
         std::replace(path.begin(), path.end(), '\\', '/');
+
         const auto cached = std::find_if(textures_loaded.begin(), textures_loaded.end(),
-            [&path](const Texture& texture) { return texture.path == path; });
+            [&](const CachedTexture& cachedTexture) { return cachedTexture.path == path && cachedTexture.internalFormat == internalFormat; });
         if (cached != textures_loaded.end())
         {
-            // The same image can serve different material roles.
-            textures.push_back({cached->id, typeName, path});
+            materialTextures.push_back({usage, cached->id});
             continue;
         }
 
-        const GLint internalFormat = type == aiTextureType_DIFFUSE ? GL_SRGB8_ALPHA8 : GL_RGBA;
-
-        const unsigned int id = loadTexture(path, scene, internalFormat);
+        const unsigned int id = loadTexture(path, modelScene, internalFormat);
         if (id)
         {
-            Texture texture{id, typeName, path};
-            textures_loaded.push_back(texture);
-            textures.push_back(std::move(texture));
+            textures_loaded.push_back({path, internalFormat, id});
+            materialTextures.push_back({usage, id});
         }
     }
-    return textures;
+    return materialTextures;
 }
 
 unsigned int Model::loadTexture(const std::string& path, const aiScene* scene, const GLint format)

@@ -1,12 +1,13 @@
 #pragma once
 #include <vector>
-#include "render_resources/shader.h"
 #include <filesystem>
 #include <glm/glm.hpp>
 
+#include "render_resources/shader.h"
 #include "render_resources/render_target.h"
 #include "render_resources/shadow_map.h"
 
+class Material;
 class Mesh;
 class Camera;
 class Scene;
@@ -41,6 +42,7 @@ private:
 	struct DrawItem
 	{
 		const Mesh* mesh;
+		const Material* material;
 		glm::mat4 transform;
 		bool writeOutlineStencil = false;
 		float viewDepth = 0.0f;
@@ -77,5 +79,9 @@ private:
 	void drawSkybox(const Scene& scene, const RenderView& renderView);
 
 	// utils
-	void applyFaceCulling(const Mesh& mesh);
+	void applyFaceCulling(const Material& material) const;
+
+	size_t bindMaterial(Shader& shader, const Material& material) const;
+
+	void drawWithMaterial(Shader& shader, const DrawItem& item);
 };

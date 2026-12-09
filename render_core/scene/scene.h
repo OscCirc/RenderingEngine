@@ -1,9 +1,12 @@
 #pragma once
+
+#include "model/material.h"
 #include "model/model.h"
 #include "render_resources/cubemap.h"
 
 #include <glm/glm.hpp>
 #include <vector>
+#include <unordered_map>
 #include <deque>
 #include <functional>
 #include <optional>
@@ -13,6 +16,24 @@ struct RenderInstance
 	const Model* model;
 	glm::mat4 transform{ 1.0f };
 	bool outlined = false;
+
+	// The following code allows overrides of materials
+	std::unordered_map<unsigned int, Material> materialOverrides;
+
+	const Material& materialFor(unsigned int slot) const
+	{
+		const auto it = materialOverrides.find(slot);
+		if (it != materialOverrides.end())
+			return it->second;
+
+		return model->materials[slot];
+	}
+
+	Material& editMaterial(unsigned int slot)
+	{
+		auto result = materialOverrides.try_emplace(slot, model->materials[slot]);
+		return result.first->second;
+	}
 };
 
 class Scene

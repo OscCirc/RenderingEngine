@@ -1,4 +1,7 @@
 #include "rendering/renderer.h"
+
+#include "model/material.h"
+#include "model/mesh.h"
 #include "scene/camera.h"
 #include "scene/scene.h"
 
@@ -70,16 +73,17 @@ Renderer::DrawLists Renderer::buildDrawLists(const Scene& scene, const RenderVie
 
 	for (const RenderInstance& instance : scene.getInstances())
 	{
-		for (const Mesh& mesh : instance.model->meshes)
+		for (const ModelPart& part : instance.model->parts)
 		{
-			DrawItem item{ &mesh, instance.transform };
-
-			item.writeOutlineStencil = instance.outlined && mesh.alphaMode != AlphaMode::AlphaBlend;
+			const Mesh& mesh = part.mesh;
+			const Material& material = instance.materialFor(part.materialSlot);
+			DrawItem item{ &mesh, &material, instance.transform };
+			item.writeOutlineStencil = instance.outlined && material.alphaMode != AlphaMode::AlphaBlend;
 
 			if (item.writeOutlineStencil)
 				lists.outlines.push_back(item);
 
-			if (mesh.alphaMode == AlphaMode::AlphaBlend)
+			if (material.alphaMode == AlphaMode::AlphaBlend)
 			{
 				const glm::mat4 viewModel = renderView.view * instance.transform;
 				const glm::vec4 center = viewModel * glm::vec4(mesh.localCenter, 1.0f);
@@ -118,9 +122,8 @@ void Renderer::drawShadowDepth(const Scene& scene, const std::vector<DrawItem>& 
 	for (const DrawItem& item : items)
 	{
 		shadowShader.setMat4("model", item.transform);
-		applyFaceCulling(*item.mesh);
-
-		item.mesh->Draw(shadowShader);
+		applyFaceCulling(*item.material);
+		drawWithMaterial(shadowShader, item);
 	}
 }
 
@@ -164,8 +167,8 @@ void Renderer::drawOpaque(const Scene& scene, const std::vector<DrawItem>& items
 	{
 		glStencilFunc(GL_ALWAYS, item.writeOutlineStencil ? 1 : 0, 0xFF);
 		litShader.setMat4("model", item.transform);
-		applyFaceCulling(*item.mesh);
-		item.mesh->Draw(litShader);
+		applyFaceCulling(*item.material);
+		drawWithMaterial(litShader, item);
 	}
 }
 
@@ -190,7 +193,7 @@ void Renderer::drawOutlines(const Scene & scene, const std::vector<DrawItem>& it
 	{
 		glm::mat4 transform = glm::scale(item.transform, glm::vec3(1.05f));
 		outlineShader.setMat4("model", transform);
-		applyFaceCulling(*item.mesh);
+		applyFaceCulling(*item.material);
 		item.mesh->DrawGeometry();
 	}
 }
@@ -233,8 +236,8 @@ void Renderer::drawTransparent(const Scene &scene, const std::vector<DrawItem>& 
 	for (const DrawItem& item : items)
 	{
 		litShader.setMat4("model", item.transform);
-		applyFaceCulling(*item.mesh);
-		item.mesh->Draw(litShader);
+		applyFaceCulling(*item.material);
+		drawWithMaterial(litShader, item);
 	}
 
 	glDepthMask(GL_TRUE);
@@ -298,12 +301,72 @@ void Renderer::drawSkybox(const Scene& scene, const RenderView& renderView)
 	glDepthMask(GL_TRUE);
 }
 
-void Renderer::applyFaceCulling(const Mesh& mesh)
+void Renderer::applyFaceCulling(const Material& material) const
 {
-	if (mesh.doubleSided)
+	if (material.doubleSided)
 		glDisable(GL_CULL_FACE);
 	else
 		glEnable(GL_CULL_FACE);
 }
 
+size_t Renderer::bindMaterial(Shader& shader, const Material& material) const
+{
+	GLint maxUnits = 0;
+	glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &maxUnits);
 
+	// bind textures
+	unsigned int diffuseNr = 1, specularNr = 1;
+	size_t usedCount = 0;
+	for (const MaterialTexture& texture : material.textures)
+	{
+		// two units reseved for shadow and off-screen buffer
+		if (usedCount >= static_cast<size_t>(maxUnits - 2))  break;
+
+		std::string name;
+		switch (texture.usage)
+		{
+		case TextureUsage::Diffuse:
+			name = "material.texture_diffuse" + std::to_string(diffuseNr++);
+			break;
+		case TextureUsage::Specular:
+			name = "material.texture_specular" + std::to_string(specularNr++);
+			break;
+		}
+
+		shader.setInt(name, usedCount);
+
+		glActiveTexture(GL_TEXTURE0 + static_cast<GLenum>(usedCount));
+		glBindTexture(GL_TEXTURE_2D, texture.id);
+
+		usedCount++;
+	}
+
+	// bind properties
+	shader.setBool("material.hasDiffuseMap", diffuseNr > 1);
+	shader.setBool("material.hasSpecularMap", specularNr > 1);
+	shader.setVec3("material.diffuseColor", material.diffuseColor);
+	shader.setVec3("material.specularColor", material.specularColor);
+	shader.setFloat("material.shininess", material.shininess);
+
+	shader.setInt("material.alphaMode", static_cast<int>(material.alphaMode));
+	shader.setFloat("material.alphaCutoff", material.alphaCutoff);
+	shader.setFloat("material.opacity", material.opacity);
+
+	shader.setFloat("material.reflectivity", material.reflectivity);
+
+	return usedCount;
+}
+
+void Renderer::drawWithMaterial(Shader& shader, const DrawItem& item)
+{
+	const size_t usedCount = bindMaterial(shader, *item.material);
+	item.mesh->DrawGeometry();
+
+	for (size_t i = 0; i < usedCount; ++i)
+	{
+		glActiveTexture(GL_TEXTURE0 + static_cast<GLenum>(i));
+		glBindTexture(GL_TEXTURE_2D, 0);
+	}
+
+	glActiveTexture(GL_TEXTURE0);
+}

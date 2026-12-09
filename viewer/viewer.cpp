@@ -96,11 +96,13 @@ void runViewerLoop(GLFWwindow* window, const std::string& modelPath, Camera& cam
 
     Add_basic(scene, modelPath);
 
+    const Model& pane = scene.LoadModel(
+        (root / "resources/models/glass/pane.obj").string());
     // Test
-    Add_glass(scene);
+    Add_glass(scene, pane);
     Add_grass(scene);
     Add_Sky(scene);
-    Add_Ground(scene);
+    Add_Ground(scene, pane);
 
     scene.update();
 

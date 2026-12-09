@@ -1,4 +1,5 @@
 #include "scene/scene.h"
+#include <glm/gtc/matrix_transform.hpp>
 #include <cmath>
 
 Model& Scene::LoadModel(const std::string& path)
@@ -24,8 +25,9 @@ void Scene::updateCenter()
 
 	for (const RenderInstance& instance : instances_)
 	{
-		for (const Mesh& mesh : instance.model->meshes)
+		for (const ModelPart& part : instance.model->parts)
 		{
+			const Mesh& mesh = part.mesh;
 			const glm::vec3 center(
 				instance.transform * glm::vec4(mesh.localCenter, 1.0f));
 

@@ -9,8 +9,8 @@ void Add_basic(Scene& scene, const std::string& modelPath)
 {
     Model& model = scene.LoadModel(modelPath);
     Model& mirrorModel = scene.LoadModel(modelPath);
-    for (Mesh& mesh : mirrorModel.meshes)
-        mesh.reflectivity = 1.0f;
+    for (Material& material : mirrorModel.materials)
+        material.reflectivity = 1.0f;
 
     const glm::mat4 left = glm::translate(
         glm::mat4(1.0f), glm::vec3(-1.1f, 0.0f, -1.5f));
@@ -24,44 +24,41 @@ void Add_grass(Scene& scene)
 {
     const std::filesystem::path root(OPENGL_PRACTICE_SOURCE_DIR);
     Model& grass = scene.LoadModel((root / "resources/models/grass/grass.obj").string());
-    for (Mesh& mesh : grass.meshes)
+    for (Material& material: grass.materials)
     {
-        mesh.alphaMode = AlphaMode::AlphaMask;
-        mesh.doubleSided = true;
+        material.alphaMode = AlphaMode::AlphaMask;
+        material.doubleSided = true;
     }
 
     const glm::mat4 grassTransform = glm::translate(glm::mat4(1.0f), glm::vec3(0.85f, -0.10f, -0.70f));
     scene.getInstances().push_back({ &grass, grassTransform, false });
 }
 
-void Add_glass(Scene& scene)
+void Add_glass(Scene& scene, const Model& pane)
 {
-    const std::filesystem::path root(OPENGL_PRACTICE_SOURCE_DIR);
-    const auto panePath = (root / "resources/models/glass/pane.obj").string();
-    Model& redPane = scene.LoadModel(panePath);
-    Model& bluePane = scene.LoadModel(panePath);
+    const unsigned int slot = pane.parts.front().materialSlot;
 
-    auto setGlass = [](Model& pane, const glm::vec3& color) {
-        for (Mesh& mesh : pane.meshes)
+    auto addGlass = [&](const glm::mat4& transform, const glm::vec3& color)
         {
-            mesh.alphaMode = AlphaMode::AlphaBlend;
-            mesh.opacity = 0.5f;
-            mesh.diffuseColor = color;
-            mesh.specularColor = glm::vec3(0.0f);
-            mesh.doubleSided = true;
-        }
-        };
+            RenderInstance glass{ &pane, transform, false };
 
-    setGlass(redPane, glm::vec3(1.0f, 0.0f, 0.0f));
-    setGlass(bluePane, glm::vec3(0.0f, 0.0f, 1.0f));
+            Material& material = glass.editMaterial(slot);
+            material.alphaMode = AlphaMode::AlphaBlend;
+            material.opacity = 0.5f;
+            material.diffuseColor = color;
+            material.specularColor = glm::vec3(0.0f);
+            material.doubleSided = true;
+
+            scene.getInstances().push_back(std::move(glass));
+        };
 
     const glm::mat4 redTransform = glm::translate(
         glm::mat4(1.0f), glm::vec3(-0.18f, 0.1f, -0.25f));
     const glm::mat4 blueTransform = glm::translate(
         glm::mat4(1.0f), glm::vec3(0.18f, 0.1f, -0.65f));
 
-    scene.getInstances().push_back({ &redPane,  redTransform,  false });
-    scene.getInstances().push_back({ &bluePane, blueTransform, false });
+    addGlass(redTransform, glm::vec3(1.0f, 0.0f, 0.0f));
+    addGlass(blueTransform, glm::vec3(0.0f, 0.0f, 1.0f));
 }
 
 void Add_Sky(Scene& scene)
@@ -75,20 +72,21 @@ void Add_Sky(Scene& scene)
         });
 }
 
-void Add_Ground(Scene& scene)
+void Add_Ground(Scene& scene, const Model& pane)
 {
     const std::filesystem::path root(OPENGL_PRACTICE_SOURCE_DIR);
-    Model& ground = scene.LoadModel((root / "resources/models/glass/pane.obj").string());
-    for (Mesh& mesh : ground.meshes)
-    {
-        mesh.diffuseColor = glm::vec3(0.55f);
-        mesh.specularColor = glm::vec3(0.0f);
-    }
 
     glm::mat4 floorTransform = glm::translate(
         glm::mat4(1.0f), glm::vec3(0.0f, -0.51f, -1.5f));
     floorTransform = glm::rotate(floorTransform, glm::radians(-90.0f),
         glm::vec3(1.0f, 0.0f, 0.0f));
     floorTransform = glm::scale(floorTransform, glm::vec3(8.0f, 8.0f, 1.0f));
-    scene.getInstances().push_back({ &ground, floorTransform, false });
+
+    RenderInstance ground{ &pane, floorTransform, false };
+
+    Material& material = ground.editMaterial(pane.parts.front().materialSlot);
+    material.diffuseColor = glm::vec3(0.55f);
+    material.specularColor = glm::vec3(0.0f);
+
+    scene.getInstances().push_back(std::move(ground));
 }

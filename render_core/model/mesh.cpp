@@ -1,11 +1,11 @@
 #include "model/mesh.h"
 
+#include <glad/glad.h>
 #include <cstddef>
 #include <utility>
 
-Mesh::Mesh(std::vector<Vertex> vertices, std::vector<unsigned int> indices,
-           std::vector<Texture> textures)
-    : vertices(std::move(vertices)), indices(std::move(indices)), textures(std::move(textures))
+Mesh::Mesh(std::vector<Vertex> vertices, std::vector<unsigned int> indices)
+    : vertices(std::move(vertices)), indices(std::move(indices))
 {
     setupMesh();
 }
@@ -22,19 +22,6 @@ Mesh& Mesh::operator=(Mesh&& other) noexcept
 
         vertices = std::move(other.vertices);
         indices = std::move(other.indices);
-        textures = std::move(other.textures);
-
-        diffuseColor = other.diffuseColor;
-        specularColor = other.specularColor;
-        shininess = other.shininess;
-        
-        alphaMode = other.alphaMode;
-        alphaCutoff = other.alphaCutoff;
-        opacity = other.opacity;
-        doubleSided = other.doubleSided;
-
-        reflectivity = other.reflectivity;
-
         localCenter = other.localCenter;
         
         VAO = std::exchange(other.VAO, 0);
@@ -52,44 +39,6 @@ void Mesh::release()
     VAO = VBO = EBO = 0;
 }
 
-size_t Mesh::bindMaterial(Shader& shader) const
-{
-    GLint maxUnits = 0;
-    glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &maxUnits);
-
-    // bind textures
-    unsigned int diffuseNr = 1, specularNr = 1;
-    size_t usedCount = 0;
-    for (const Texture& texture : textures)
-    {
-        if (usedCount >= static_cast<size_t>(maxUnits - 2))  break;
-
-        unsigned int number = texture.type == "texture_diffuse" ? diffuseNr++ : specularNr++;
-        const std::string name = "material." + texture.type + std::to_string(number);
-        shader.setInt(name, usedCount);
-
-        glActiveTexture(GL_TEXTURE0 + static_cast<GLenum>(usedCount));
-        glBindTexture(GL_TEXTURE_2D, texture.id);
-        
-        usedCount++;
-    }
-
-    // bind properties
-    shader.setBool("material.hasDiffuseMap", diffuseNr > 1);
-    shader.setBool("material.hasSpecularMap", specularNr > 1);
-    shader.setVec3("material.diffuseColor", diffuseColor);
-    shader.setVec3("material.specularColor", specularColor);
-    shader.setFloat("material.shininess", shininess);
-
-    shader.setInt("material.alphaMode", static_cast<int>(alphaMode));
-    shader.setFloat("material.alphaCutoff", alphaCutoff);
-    shader.setFloat("material.opacity", opacity);
-
-    shader.setFloat("material.reflectivity", reflectivity);
-
-    return usedCount;
-}
-
 void Mesh::DrawGeometry() const
 {
     glBindVertexArray(VAO);
@@ -100,6 +49,8 @@ void Mesh::DrawGeometry() const
 void Mesh::setupMesh()
 {
     const auto& points = vertices;
+
+    // setup local center
     if (!points.empty())
     {
         glm::vec3 low = points.front().Position;
@@ -132,18 +83,4 @@ void Mesh::setupMesh()
     glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), reinterpret_cast<void*>(offsetof(Vertex, TexCoords)));
     glBindVertexArray(0);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
-}
-
-void Mesh::Draw(Shader& shader) const
-{
-    size_t count = bindMaterial(shader);
-
-    DrawGeometry();
-
-    for (size_t i = 0; i < count; ++i)
-    {
-        glActiveTexture(GL_TEXTURE0 + static_cast<GLenum>(i));
-        glBindTexture(GL_TEXTURE_2D, 0);
-    }
-    glActiveTexture(GL_TEXTURE0);
 }
