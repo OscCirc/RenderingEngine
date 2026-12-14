@@ -2,6 +2,7 @@
 #include "image/stb_image.h"
 #include <string>
 #include <memory>
+#include <utility>
 #include <stdexcept>
 
 Cubemap::Cubemap(const Faces& faces)
@@ -51,7 +52,21 @@ Cubemap::Cubemap(const Faces& faces)
 
 Cubemap::~Cubemap()
 {
-	glDeleteTextures(1, &texture_);
+	if(texture_)
+		glDeleteTextures(1, &texture_);
+}
+
+Cubemap::Cubemap(Cubemap&& other) noexcept
+	: texture_(std::exchange(other.texture_, 0))
+{}
+
+Cubemap& Cubemap::operator=(Cubemap && other) noexcept
+{
+	if (texture_)
+		glDeleteTextures(1, &texture_);
+	std::swap(texture_, other.texture_);
+
+	return *this;
 }
 
 void Cubemap::bind() const

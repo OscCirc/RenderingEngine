@@ -51,7 +51,7 @@ void Add_glass(Scene& scene, const Model& pane)
             Material& material = glass.editMaterial(slot);
             material.alphaMode = AlphaMode::AlphaBlend;
             material.opacity = 0.5f;
-            material.diffuseColor = color;
+            material.baseColor = color;
             material.specularColor = glm::vec3(0.0f);
             material.doubleSided = true;
 
@@ -91,7 +91,7 @@ void Add_Ground(Scene& scene, const Model& pane)
     RenderInstance ground{ &pane, floorTransform, false };
 
     Material& material = ground.editMaterial(pane.parts.front().materialSlot);
-    material.diffuseColor = glm::vec3(0.55f);
+    material.baseColor = glm::vec3(0.55f);
     material.specularColor = glm::vec3(0.0f);
 
     scene.getInstances().push_back(std::move(ground));

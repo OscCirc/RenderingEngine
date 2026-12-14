@@ -14,7 +14,7 @@ struct Material {
     bool hasDiffuseMap;
     bool hasSpecularMap;
 
-    vec3 diffuseColor;
+    vec3 baseColor;
     vec3 specularColor;
     float shininess;
 
@@ -62,7 +62,7 @@ float LinearizeDepth(float depth)
 void main()
 {
     vec4 baseColor = material.hasDiffuseMap 
-        ? texture(material.texture_diffuse1, TexCoords) : vec4(material.diffuseColor, 1.0);
+        ? texture(material.texture_diffuse1, TexCoords) : vec4(material.baseColor, 1.0);
 
     // Alpha cutoff
     if(material.alphaMode == ALPHA_MASK && baseColor.a < material.alphaCutoff)
@@ -74,7 +74,7 @@ void main()
         ? texture(material.texture_specular1, TexCoords).rgb : material.specularColor;
 
     vec3 normal = normalize(Normal);
-    vec3 lightDir = normalize(-lightDirection);
+    vec3 lightDir = -lightDirection;
     vec3 viewDir = normalize(cameraPosition - FragPosition);
     float diffuse = max(dot(normal, lightDir), 0.0);
     float highlight = diffuse > 0.0

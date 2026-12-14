@@ -110,7 +110,7 @@ Material Model::processMaterial(const aiMaterial* source, const aiScene* modelSc
 
     aiColor3D color;
     if (source->Get(AI_MATKEY_COLOR_DIFFUSE, color) == AI_SUCCESS)
-        result.diffuseColor = { color.r, color.g, color.b };
+        result.baseColor = { color.r, color.g, color.b };
 
     if (source->Get(AI_MATKEY_COLOR_SPECULAR, color) == AI_SUCCESS)
         result.specularColor = { color.r, color.g, color.b };

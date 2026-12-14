@@ -9,12 +9,12 @@ Model& Scene::LoadModel(const std::string& path)
 
 void Scene::LoadEnvironment(const Cubemap::Faces& faces)
 {
-	environment_.emplace(faces);
+	environment_ = Cubemap(faces);
 }
 
 bool Scene::hasEnvironment() const
 {
-	return environment_.has_value();
+	return environment_.isValid();
 }
 
 void Scene::updateCenter()
@@ -45,7 +45,7 @@ void Scene::updateCenter()
 
 const glm::mat4 Scene::getDirectionalLightVP() const
 {
-	glm::vec3 direction = glm::normalize(lightDirection_);
+	glm::vec3 direction = glm::normalize(mainLight_.direction);
 	glm::vec3 eye = getCenter() - direction * 10.0f;
 	glm::vec3 up = std::abs(direction.y) > 0.99f ?
 		glm::vec3(0.0f, 0.0f, 1.0f) : glm::vec3(0.0f, 1.0f, 0.0f);

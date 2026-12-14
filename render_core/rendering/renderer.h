@@ -66,7 +66,7 @@ private:
 
 	DrawLists buildDrawLists(const Scene& scene, const RenderView& renderView);
 
-	void drawShadowDepth(const Scene& scene, const std::vector<DrawItem>& items);
+	void drawShadowDepth(const Scene& scene, const std::vector<DrawItem>& items, const RenderView& renderView);
 
 	void drawOpaque(const Scene& scene, const std::vector<DrawItem>& items, const RenderView& renderView);
 

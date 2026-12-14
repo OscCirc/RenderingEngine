@@ -10,10 +10,17 @@ enum class MaterialTextureUsage
     Specular
 };
 
-enum class AlphaMode {
-    Opaque = 0,
-    AlphaMask = 1,
-    AlphaBlend = 2
+enum class AlphaMode 
+{
+    Opaque      = 0,
+    AlphaMask   = 1,
+    AlphaBlend  = 2
+};
+
+enum class ShadingModel
+{
+    Phong   = 0,
+    PBR     = 1
 };
 
 class MaterialTexture
@@ -28,14 +35,22 @@ class Material
 public:
     std::vector<MaterialTexture> textures;
 
-    glm::vec3 diffuseColor{ 1.0f };
-    glm::vec3 specularColor{ 0.0f };
-    float shininess = 32.0f;
+    ShadingModel shadingModel = ShadingModel::Phong;
+
+    // Common surface properties
+    glm::vec3 baseColor{ 1.0f };
 
     AlphaMode alphaMode = AlphaMode::Opaque;
     float alphaCutoff = 0.5f;
     float opacity = 1.0f;
     bool doubleSided = false;
 
+    // Phong 
+    glm::vec3 specularColor{ 0.0f };
+    float shininess = 32.0f;
     float reflectivity = 0.0f;
+
+    // Metallic-Roughness PBR
+    float metallic = 0.0f;
+    float roughness = 0.5f;
 };

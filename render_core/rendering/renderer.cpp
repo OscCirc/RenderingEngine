@@ -43,13 +43,14 @@ void Renderer::render(const Scene & scene, const Camera& camera, int framebuffer
 	const RenderView renderView{
 		camera.GetProjectionMatrix(aspect),
 		camera.GetViewMatrix(),
-		camera.Position
+		camera.Position,
+		scene.getDirectionalLightVP()
 	};
 
 	const DrawLists drawLists = buildDrawLists(scene, renderView);
 
 	shadowMap.bindForDrawing();
-	drawShadowDepth(scene, drawLists.opaque);
+	drawShadowDepth(scene, drawLists.opaque, renderView);
 
 	// test depth view
 	if (0)
@@ -104,7 +105,7 @@ Renderer::DrawLists Renderer::buildDrawLists(const Scene& scene, const RenderVie
 	return lists;
 }
 
-void Renderer::drawShadowDepth(const Scene& scene, const std::vector<DrawItem>& items)
+void Renderer::drawShadowDepth(const Scene& scene, const std::vector<DrawItem>& items, const RenderView& renderView)
 {
 	if (items.empty())	return;
 
@@ -117,7 +118,7 @@ void Renderer::drawShadowDepth(const Scene& scene, const std::vector<DrawItem>& 
 	glCullFace(GL_BACK);
 
 	shadowShader.use();
-	shadowShader.setMat4("lightSpace", scene.getDirectionalLightVP());
+	shadowShader.setMat4("lightSpace", renderView.directionalLightVP);
 
 	for (const DrawItem& item : items)
 	{
@@ -152,14 +153,14 @@ void Renderer::drawOpaque(const Scene& scene, const std::vector<DrawItem>& items
 	litShader.setMat4("projection", renderView.projection);
 	litShader.setMat4("view", renderView.view);
 	litShader.setVec3("cameraPosition", renderView.cameraPosition);
-	litShader.setVec3("lightDirection", scene.getLightDirection());
+	litShader.setVec3("lightDirection", glm::normalize(scene.getMainLight().direction));
 
 	// skybox
 	litShader.setBool("hasEnvironment", scene.hasEnvironment());
 	litShader.setInt("environmentMap", skyboxUnit);
 
 	// shadow
-	litShader.setMat4("lightSpace", scene.getDirectionalLightVP());
+	litShader.setMat4("lightSpace", renderView.directionalLightVP);
 	litShader.setInt("shadowDepthMap", shadowUnit);
 
 	for (const DrawItem& item : items)
@@ -221,14 +222,14 @@ void Renderer::drawTransparent(const Scene &scene, const std::vector<DrawItem>& 
 	litShader.setMat4("projection", renderView.projection);
 	litShader.setMat4("view", renderView.view);
 	litShader.setVec3("cameraPosition", renderView.cameraPosition);
-	litShader.setVec3("lightDirection", scene.getLightDirection());
+	litShader.setVec3("lightDirection", glm::normalize(scene.getMainLight().direction));
 
 	// skybox
 	litShader.setBool("hasEnvironment", scene.hasEnvironment());
 	litShader.setInt("environmentMap", skyboxUnit);
 
 	// shadow
-	litShader.setMat4("lightSpace", scene.getDirectionalLightVP());
+	litShader.setMat4("lightSpace", renderView.directionalLightVP);
 	litShader.setInt("shadowDepthMap", shadowUnit);
 
 	for (const DrawItem& item : items)
@@ -340,9 +341,11 @@ size_t Renderer::bindMaterial(Shader& shader, const Material& material) const
 	}
 
 	// bind properties
+	shader.setInt("material.shadingModel", static_cast<int>(material.shadingModel));
+
 	shader.setBool("material.hasDiffuseMap", diffuseNr > 1);
 	shader.setBool("material.hasSpecularMap", specularNr > 1);
-	shader.setVec3("material.diffuseColor", material.diffuseColor);
+	shader.setVec3("material.baseColor", material.baseColor);
 	shader.setVec3("material.specularColor", material.specularColor);
 	shader.setFloat("material.shininess", material.shininess);
 
@@ -351,6 +354,9 @@ size_t Renderer::bindMaterial(Shader& shader, const Material& material) const
 	shader.setFloat("material.opacity", material.opacity);
 
 	shader.setFloat("material.reflectivity", material.reflectivity);
+	
+	shader.setFloat("material.metallic", material.metallic);
+	shader.setFloat("material.roughness", material.roughness);
 
 	return usedCount;
 }
