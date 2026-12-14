@@ -56,7 +56,6 @@ public:
 
 	bool hasEnvironment() const;
 	
-
 	// getter
 	const Cubemap& getEnvironment() const { return environment_.value(); }
 	const glm::vec3& getLightPosition() const { return lightPosition_; }

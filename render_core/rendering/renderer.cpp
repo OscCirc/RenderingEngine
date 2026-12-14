@@ -152,7 +152,6 @@ void Renderer::drawOpaque(const Scene& scene, const std::vector<DrawItem>& items
 	litShader.setMat4("projection", renderView.projection);
 	litShader.setMat4("view", renderView.view);
 	litShader.setVec3("cameraPosition", renderView.cameraPosition);
-	litShader.setVec3("lightPosition", scene.getLightPosition());
 	litShader.setVec3("lightDirection", scene.getLightDirection());
 
 	// skybox
@@ -222,7 +221,6 @@ void Renderer::drawTransparent(const Scene &scene, const std::vector<DrawItem>& 
 	litShader.setMat4("projection", renderView.projection);
 	litShader.setMat4("view", renderView.view);
 	litShader.setVec3("cameraPosition", renderView.cameraPosition);
-	litShader.setVec3("lightPosition", scene.getLightPosition());
 	litShader.setVec3("lightDirection", scene.getLightDirection());
 
 	// skybox
@@ -325,10 +323,10 @@ size_t Renderer::bindMaterial(Shader& shader, const Material& material) const
 		std::string name;
 		switch (texture.usage)
 		{
-		case TextureUsage::Diffuse:
+		case MaterialTextureUsage::Diffuse:
 			name = "material.texture_diffuse" + std::to_string(diffuseNr++);
 			break;
-		case TextureUsage::Specular:
+		case MaterialTextureUsage::Specular:
 			name = "material.texture_specular" + std::to_string(specularNr++);
 			break;
 		}

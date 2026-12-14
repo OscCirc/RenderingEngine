@@ -104,10 +104,9 @@ Material Model::processMaterial(const aiMaterial* source, const aiScene* modelSc
 {
     Material result;
 
-    result.textures = loadMaterialTextures(source, TextureUsage::Diffuse, modelScene);
-    auto specularMaps = loadMaterialTextures(source, TextureUsage::Specular, modelScene);
-    result.textures.insert(result.textures.end(),
-        specularMaps.begin(), specularMaps.end());
+    result.textures = loadMaterialTextures(source, MaterialTextureUsage::Diffuse, modelScene);
+    auto specularMaps = loadMaterialTextures(source, MaterialTextureUsage::Specular, modelScene);
+    result.textures.insert(result.textures.end(), specularMaps.begin(), specularMaps.end());
 
     aiColor3D color;
     if (source->Get(AI_MATKEY_COLOR_DIFFUSE, color) == AI_SUCCESS)
@@ -123,18 +122,18 @@ Material Model::processMaterial(const aiMaterial* source, const aiScene* modelSc
     return result;
 }
 
-std::vector<MaterialTexture> Model::loadMaterialTextures(const aiMaterial* source, TextureUsage usage, const aiScene* modelScene)
+std::vector<MaterialTexture> Model::loadMaterialTextures(const aiMaterial* source, MaterialTextureUsage usage, const aiScene* modelScene)
 {
     aiTextureType assimpType;
     GLint internalFormat;
 
     switch (usage)
     {
-    case TextureUsage::Diffuse:
+    case MaterialTextureUsage::Diffuse:
         assimpType = aiTextureType_DIFFUSE;
         internalFormat = GL_SRGB8_ALPHA8;
         break;
-    case TextureUsage::Specular:
+    case MaterialTextureUsage::Specular:
         assimpType = aiTextureType_SPECULAR;
         internalFormat = GL_RGBA;
         break;
@@ -169,14 +168,23 @@ std::vector<MaterialTexture> Model::loadMaterialTextures(const aiMaterial* sourc
     return materialTextures;
 }
 
+/*
+* Due to different model types, we have to handle texture loading differently.
+* For obj model, the input parameter "path" is absolute or relative path of the texture.
+* For glb model, "path" is usually the index of the embedded texture.
+*/
 unsigned int Model::loadTexture(const std::string& path, const aiScene* scene, const GLint format)
 {
     int width = 0, height = 0, channels = 0;
     unsigned char* pixels = nullptr;
+
+    // we first assume the path is the index of the embedded texture.
     const aiTexture* embedded = scene->GetEmbeddedTexture(path.c_str());
+
     // UVs are already flipped by Assimp; do not flip image rows a second time.
     stbi_set_flip_vertically_on_load(false);
-    if (embedded && embedded->mHeight == 0)
+
+    if (embedded && embedded->mHeight == 0) // if the texture is embedded and compressed
         pixels = stbi_load_from_memory(reinterpret_cast<const unsigned char*>(embedded->pcData),
             static_cast<int>(embedded->mWidth), &width, &height, &channels, STBI_rgb_alpha);
     else if (!embedded)
@@ -191,6 +199,8 @@ unsigned int Model::loadTexture(const std::string& path, const aiScene* scene, c
     unsigned int id = 0;
     glGenTextures(1, &id);
     glBindTexture(GL_TEXTURE_2D, id);
+
+    // if the texture is embedded and uncompressed
     if (embedded && embedded->mHeight > 0)
         glTexImage2D(GL_TEXTURE_2D, 0, format, embedded->mWidth, embedded->mHeight,
                      0, GL_BGRA, GL_UNSIGNED_BYTE, embedded->pcData);

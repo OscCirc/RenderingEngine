@@ -27,7 +27,6 @@ struct Material {
 
 uniform Material material;
 uniform vec3 cameraPosition;
-uniform vec3 lightPosition;
 uniform vec3 lightDirection;
 
 uniform samplerCube environmentMap;
@@ -42,8 +41,7 @@ float directionalVisibility(vec3 worldPos, vec3 normal, vec3 lightDir)
     vec3 p = clip.xyz / clip.w;
     p = p * 0.5 + 0.5;
 
-    if (any(lessThan(p, vec3(0.0))) ||
-        any(greaterThan(p, vec3(1.0))))
+    if (any(lessThan(p, vec3(0.0))) || any(greaterThan(p, vec3(1.0))))
         return 1.0;
 
     float nearestDepth = texture(shadowDepthMap, p.xy).r;
@@ -58,14 +56,13 @@ float LinearizeDepth(float depth)
     float near = 0.1;
     float far = 100.0;
     float z = depth * 2 - 1.0;
-    return (2.0 * near * far)
-         / (far + near - z * (far - near));
+    return (2.0 * near * far) / (far + near - z * (far - near));
 }
 
 void main()
 {
-    vec4 baseColor = material.hasDiffuseMap ? 
-        texture(material.texture_diffuse1, TexCoords) : vec4(material.diffuseColor, 1.0);
+    vec4 baseColor = material.hasDiffuseMap 
+        ? texture(material.texture_diffuse1, TexCoords) : vec4(material.diffuseColor, 1.0);
 
     // Alpha cutoff
     if(material.alphaMode == ALPHA_MASK && baseColor.a < material.alphaCutoff)
@@ -77,7 +74,6 @@ void main()
         ? texture(material.texture_specular1, TexCoords).rgb : material.specularColor;
 
     vec3 normal = normalize(Normal);
-    // vec3 lightDir = normalize(lightPosition - FragPosition);
     vec3 lightDir = normalize(-lightDirection);
     vec3 viewDir = normalize(cameraPosition - FragPosition);
     float diffuse = max(dot(normal, lightDir), 0.0);
@@ -101,8 +97,4 @@ void main()
     // FragColor = vec4(vec3(FragPosition.x < 0.0 ? 1.0 : 4.0), 1.0);
     return;
     //float depth = LinearizeDepth(gl_FragCoord.z);
-
-    // 用 0～10 个世界单位显示黑到白，增强当前场景的对比度
-    //float gray = clamp(depth / 10.0, 0.0, 1.0);
-    //FragColor = vec4(vec3(gray), 1.0);
 }

@@ -39,7 +39,7 @@ private:
     void processNode(const aiNode* node, const aiScene* modelScene, const aiMatrix4x4& parentTransform);
     Mesh processMesh(const aiMesh* mesh, const aiMatrix4x4& transform);
     Material processMaterial(const aiMaterial* source, const aiScene* modelScene);
-    std::vector<MaterialTexture> loadMaterialTextures(const aiMaterial* source, TextureUsage usage, const aiScene* modelScene);
+    std::vector<MaterialTexture> loadMaterialTextures(const aiMaterial* source, MaterialTextureUsage usage, const aiScene* modelScene);
     unsigned int loadTexture(const std::string& path, const aiScene* modelScene, const GLint format);
     void releaseTextures();
 

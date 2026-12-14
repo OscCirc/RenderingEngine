@@ -8,16 +8,22 @@
 void Add_basic(Scene& scene, const std::string& modelPath)
 {
     Model& model = scene.LoadModel(modelPath);
-    Model& mirrorModel = scene.LoadModel(modelPath);
-    for (Material& material : mirrorModel.materials)
-        material.reflectivity = 1.0f;
 
     const glm::mat4 left = glm::translate(
         glm::mat4(1.0f), glm::vec3(-1.1f, 0.0f, -1.5f));
     const glm::mat4 right = glm::translate(
         glm::mat4(1.0f), glm::vec3(1.1f, 0.0f, -1.5f));
+
     scene.getInstances().push_back({&model, left, true});
-    scene.getInstances().push_back({&mirrorModel, right, false});
+    
+    RenderInstance mirrorInstance{ &model, right, false };
+    for (const ModelPart& part : model.parts)
+    {
+        Material& mirrorMat = mirrorInstance.editMaterial(part.materialSlot);
+        mirrorMat.reflectivity = 1.0f;
+    }
+    
+    scene.getInstances().push_back(std::move(mirrorInstance));
 }
 
 void Add_grass(Scene& scene)

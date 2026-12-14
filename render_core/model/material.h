@@ -4,23 +4,23 @@
 #include <string>
 #include <vector>
 
-enum class TextureUsage
+enum class MaterialTextureUsage
 {
     Diffuse,
     Specular
 };
 
+enum class AlphaMode {
+    Opaque = 0,
+    AlphaMask = 1,
+    AlphaBlend = 2
+};
+
 class MaterialTexture
 {
 public:
-    TextureUsage usage;
+    MaterialTextureUsage usage;
     unsigned int id = 0;
-};
-
-enum class AlphaMode {
-    Opaque      = 0,
-    AlphaMask   = 1,
-    AlphaBlend  = 2
 };
 
 class Material
