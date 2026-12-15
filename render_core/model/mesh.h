@@ -27,7 +27,7 @@ public:
     Mesh(Mesh&& other) noexcept;
     Mesh& operator=(Mesh&& other) noexcept;
 
-    void DrawGeometry() const;
+    void drawGeometry() const;
 
 private:
     unsigned int VAO = 0, VBO = 0, EBO = 0;

@@ -141,27 +141,7 @@ void Renderer::drawOpaque(const Scene& scene, const std::vector<DrawItem>& items
 	glStencilMask(0xFF);
 	glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
 
-	glActiveTexture(GL_TEXTURE0 + skyboxUnit);
-	scene.getEnvironment().bind();
-	glActiveTexture(GL_TEXTURE0);
-
-	glActiveTexture(GL_TEXTURE0 + shadowUnit);
-	glBindTexture(GL_TEXTURE_2D, shadowMap.getDepthTexture());
-	glActiveTexture(GL_TEXTURE0);
-
-	litShader.use();
-	litShader.setMat4("projection", renderView.projection);
-	litShader.setMat4("view", renderView.view);
-	litShader.setVec3("cameraPosition", renderView.cameraPosition);
-	litShader.setVec3("lightDirection", glm::normalize(scene.getMainLight().direction));
-
-	// skybox
-	litShader.setBool("hasEnvironment", scene.hasEnvironment());
-	litShader.setInt("environmentMap", skyboxUnit);
-
-	// shadow
-	litShader.setMat4("lightSpace", renderView.directionalLightVP);
-	litShader.setInt("shadowDepthMap", shadowUnit);
+	bindLighting(scene, renderView);
 
 	for (const DrawItem& item : items)
 	{
@@ -194,7 +174,7 @@ void Renderer::drawOutlines(const Scene & scene, const std::vector<DrawItem>& it
 		glm::mat4 transform = glm::scale(item.transform, glm::vec3(1.05f));
 		outlineShader.setMat4("model", transform);
 		applyFaceCulling(*item.material);
-		item.mesh->DrawGeometry();
+		item.mesh->drawGeometry();
 	}
 }
 
@@ -210,27 +190,7 @@ void Renderer::drawTransparent(const Scene &scene, const std::vector<DrawItem>& 
 
 	glDisable(GL_STENCIL_TEST);
 
-	glActiveTexture(GL_TEXTURE0 + skyboxUnit);
-	scene.getEnvironment().bind();
-	glActiveTexture(GL_TEXTURE0);
-
-	glActiveTexture(GL_TEXTURE0 + shadowUnit);
-	glBindTexture(GL_TEXTURE_2D, shadowMap.getDepthTexture());
-	glActiveTexture(GL_TEXTURE0);
-
-	litShader.use();
-	litShader.setMat4("projection", renderView.projection);
-	litShader.setMat4("view", renderView.view);
-	litShader.setVec3("cameraPosition", renderView.cameraPosition);
-	litShader.setVec3("lightDirection", glm::normalize(scene.getMainLight().direction));
-
-	// skybox
-	litShader.setBool("hasEnvironment", scene.hasEnvironment());
-	litShader.setInt("environmentMap", skyboxUnit);
-
-	// shadow
-	litShader.setMat4("lightSpace", renderView.directionalLightVP);
-	litShader.setInt("shadowDepthMap", shadowUnit);
+	bindLighting(scene, renderView);
 
 	for (const DrawItem& item : items)
 	{
@@ -364,13 +324,45 @@ size_t Renderer::bindMaterial(Shader& shader, const Material& material) const
 void Renderer::drawWithMaterial(Shader& shader, const DrawItem& item)
 {
 	const size_t usedCount = bindMaterial(shader, *item.material);
-	item.mesh->DrawGeometry();
+	item.mesh->drawGeometry();
 
 	for (size_t i = 0; i < usedCount; ++i)
 	{
 		glActiveTexture(GL_TEXTURE0 + static_cast<GLenum>(i));
 		glBindTexture(GL_TEXTURE_2D, 0);
 	}
+
+	glActiveTexture(GL_TEXTURE0);
+}
+
+void Renderer::bindLighting(const Scene& scene, const RenderView& renderView)
+{
+	litShader.use();
+
+	litShader.setMat4("projection", renderView.projection);
+	litShader.setMat4("view", renderView.view);
+
+	litShader.setVec3("cameraPosition", renderView.cameraPosition);
+
+	litShader.setVec3("lightDirection", scene.getMainLight().getDirection());
+
+	litShader.setVec3("lightRadiance", scene.getMainLight().getRadiance());
+
+	// Environment
+	litShader.setBool("hasEnvironment", scene.hasEnvironment());
+
+	litShader.setInt("environmentMap", skyboxUnit);
+
+	glActiveTexture(GL_TEXTURE0 + skyboxUnit);
+	scene.getEnvironment().bind();
+
+	// Directional shadow
+	litShader.setMat4("lightSpace", scene.getDirectionalLightVP());
+
+	litShader.setInt("shadowDepthMap", shadowUnit);
+
+	glActiveTexture(GL_TEXTURE0 + shadowUnit);
+	glBindTexture(GL_TEXTURE_2D, shadowMap.getDepthTexture());
 
 	glActiveTexture(GL_TEXTURE0);
 }

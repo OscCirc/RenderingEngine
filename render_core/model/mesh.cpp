@@ -39,7 +39,7 @@ void Mesh::release()
     VAO = VBO = EBO = 0;
 }
 
-void Mesh::DrawGeometry() const
+void Mesh::drawGeometry() const
 {
     glBindVertexArray(VAO);
     glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(indices.size()), GL_UNSIGNED_INT, nullptr);

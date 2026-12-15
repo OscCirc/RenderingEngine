@@ -9,8 +9,13 @@ public:
 	glm::vec3 color{ 1.0f };
 	float intensity = 3.0f;
 
-	glm::vec3 radiance() const
+	glm::vec3 getRadiance() const
 	{
 		return intensity * color;
+	}
+
+	glm::vec3 getDirection() const
+	{
+		return glm::normalize(direction);
 	}
 };

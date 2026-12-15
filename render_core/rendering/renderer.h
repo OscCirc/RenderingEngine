@@ -65,7 +65,9 @@ private:
 	};
 
 	DrawLists buildDrawLists(const Scene& scene, const RenderView& renderView);
-
+	
+	void drawWithMaterial(Shader& shader, const DrawItem& item);
+	
 	void drawShadowDepth(const Scene& scene, const std::vector<DrawItem>& items, const RenderView& renderView);
 
 	void drawOpaque(const Scene& scene, const std::vector<DrawItem>& items, const RenderView& renderView);
@@ -83,5 +85,5 @@ private:
 
 	size_t bindMaterial(Shader& shader, const Material& material) const;
 
-	void drawWithMaterial(Shader& shader, const DrawItem& item);
+	void bindLighting(const Scene& scene, const RenderView& renderView);
 };

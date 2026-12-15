@@ -59,11 +59,15 @@ public:
 	
 	// getter
 	const Cubemap& getEnvironment() const { return environment_; }
+
 	DirectionalLight& getMainLight() { return mainLight_; }
 	const DirectionalLight& getMainLight() const { return mainLight_; }
+
 	const glm::vec3& getCenter() const { return center_; }
+
 	std::vector<RenderInstance>& getInstances() { return instances_; }
 	const std::vector<RenderInstance>& getInstances() const { return instances_; }
+
 	const glm::mat4 getDirectionalLightVP() const;
 
 	void update();

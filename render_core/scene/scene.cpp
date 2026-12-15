@@ -45,7 +45,7 @@ void Scene::updateCenter()
 
 const glm::mat4 Scene::getDirectionalLightVP() const
 {
-	glm::vec3 direction = glm::normalize(mainLight_.direction);
+	glm::vec3 direction = mainLight_.getDirection();
 	glm::vec3 eye = getCenter() - direction * 10.0f;
 	glm::vec3 up = std::abs(direction.y) > 0.99f ?
 		glm::vec3(0.0f, 0.0f, 1.0f) : glm::vec3(0.0f, 1.0f, 0.0f);
