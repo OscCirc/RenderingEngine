@@ -8,7 +8,7 @@
 #include <algorithm>
 
 Renderer::Renderer(const std::filesystem::path& shaderDirectory)
-	:litShader((shaderDirectory / "shader.vs").string(), (shaderDirectory / "model.fs").string()),
+	:litShader((shaderDirectory / "shader.vs").string(), (shaderDirectory / "shader.fs").string()),
      outlineShader((shaderDirectory / "shader.vs").string(), (shaderDirectory / "outline.fs").string()),
 	screenShader((shaderDirectory / "screen.vs").string(), (shaderDirectory / "screen.fs").string()),
 	skyboxShader((shaderDirectory / "skybox.vs").string(),	(shaderDirectory / "skybox.fs").string()),

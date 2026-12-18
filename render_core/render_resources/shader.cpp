@@ -1,5 +1,9 @@
 #include "render_resources/shader.h"
 
+#include <filesystem>
+#include <regex>
+#include <stdexcept>
+
 namespace {
 
     std::string readSource(const std::string& path)
@@ -14,6 +18,44 @@ namespace {
             throw std::runtime_error("Empty or unreadable shader file" + path);
 
         return ss.str();
+    }
+
+    std::string preprocessSource(const std::filesystem::path& path, int depth = 0)
+    {
+        constexpr int MaxIncludeDepth = 32;
+
+        if (depth > MaxIncludeDepth)
+        {
+            throw std::runtime_error(
+                "Shader include depth exceed: " + path.string()
+            );
+        }
+
+        std::istringstream input(readSource(path.string()));
+        std::ostringstream output;
+
+        static const std::regex includePattern(
+            R"glsl(^\s*#\s*include\s+"([^"]+)"\s*(?://.*)?$)glsl"
+        );
+
+        std::string line;
+        std::smatch match;
+
+        while (std::getline(input, line))
+        {
+            if (std::regex_match(line, match, includePattern))
+            {
+                const std::filesystem::path includePath = (path.parent_path() / match[1].str()).lexically_normal();
+
+                output << preprocessSource(includePath, depth + 1);
+            }
+            else
+            {
+                output << line << '\n';
+            }
+        }
+
+        return output.str();
     }
 
     GLuint compileShader(int type, const std::string& source, const std::string& path)
@@ -47,8 +89,8 @@ Shader::Shader(const char* vertexPath, const char* fragmentPath)
 
 Shader::Shader(const std::string& vertexPath, const std::string& fragmentPath)
 {
-    std::string vertexSource = readSource(vertexPath);
-    std::string fragmentSource = readSource(fragmentPath);
+    std::string vertexSource = preprocessSource(vertexPath);
+    std::string fragmentSource = preprocessSource(fragmentPath);
 
     GLuint vertex = 0;
     GLuint fragment = 0;
