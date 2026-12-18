@@ -27,7 +27,7 @@ namespace {
         if (depth > MaxIncludeDepth)
         {
             throw std::runtime_error(
-                "Shader include depth exceed: " + path.string()
+                "Shader include depth exceeded: " + path.string()
             );
         }
 

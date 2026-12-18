@@ -97,16 +97,16 @@ void runViewerLoop(GLFWwindow* window, const std::string& modelPath, Camera& cam
     const std::filesystem::path root(OPENGL_PRACTICE_SOURCE_DIR);
     Renderer renderer(root / "shader");
     Scene scene;
+    constexpr bool testPBR = true;
 
-    Add_basic(scene, modelPath);
-
-    const Model& pane = scene.LoadModel(
-        (root / "resources/models/glass/pane.obj").string());
-    // Test
-    Add_glass(scene, pane);
-    Add_grass(scene);
-    Add_Sky(scene);
-    Add_Ground(scene, pane);
+    if (testPBR)
+    {
+        PBRSceneInit(scene, camera);
+    }
+    else
+    {
+        PhongSceneInit(scene, camera, modelPath);
+    }
 
     scene.update();
 

@@ -4,6 +4,9 @@
 #include "scene/scene.h"
 #include "model/model.h"
 #include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include <filesystem>
+#include <utility>
 
 void Add_basic(Scene& scene, const std::string& modelPath)
 {
@@ -91,8 +94,92 @@ void Add_Ground(Scene& scene, const Model& pane)
     RenderInstance ground{ &pane, floorTransform, false };
 
     Material& material = ground.editMaterial(pane.parts.front().materialSlot);
+    material.shadingModel = ShadingModel::PBR;
+
     material.baseColor = glm::vec3(0.55f);
-    material.specularColor = glm::vec3(0.0f);
+    material.metallic = 0.0f;
+    material.roughness = 0.5f;
 
     scene.getInstances().push_back(std::move(ground));
+}
+
+void Add_PBRGrid(Scene& scene)
+{
+    const std::filesystem::path root(OPENGL_PRACTICE_SOURCE_DIR);
+
+    const Model& sphere = scene.LoadModel(
+        (root / "resources/models/sphere/sphere.obj").string()
+    );
+
+    const auto slot = sphere.parts.front().materialSlot;
+
+    constexpr float scale = 0.5f;
+
+    constexpr float roughness[] = {
+        0.20f, 0.30f, 0.40f, 0.50f,
+        0.65f, 0.80f, 1.00f
+    };
+
+    for (int row = 0; row < 7; ++row)
+    {
+        for (int col = 0; col < 7; ++col)
+        {
+            glm::vec3 pos(
+                (col - 3) * 1.25f,
+                (3 - row) * 1.25f,
+                0.0f
+            );
+
+            auto transform = glm::translate(
+                glm::mat4(1.0f), pos
+            );
+
+            transform = glm::scale(
+                transform, glm::vec3(scale)
+            );
+
+            RenderInstance ball{ &sphere, transform, false };
+
+            Material& mat = ball.editMaterial(slot);
+
+            mat.shadingModel = ShadingModel::PBR;
+            mat.baseColor = glm::vec3(0.8f, 0.2f, 0.05f);
+
+            mat.metallic = row / 6.0f;
+            mat.roughness = roughness[col];
+
+            scene.getInstances().push_back(std::move(ball));
+        }
+    }
+}
+
+void PBRSceneInit(Scene& scene, Camera& camera)
+{
+    camera.Position = glm::vec3(0.0f, 0.0f, 12.0f); 
+
+    auto& light = scene.getMainLight();
+
+    light.direction = glm::vec3(
+        0.35f, -0.45f, -1.0f
+    );
+
+    light.intensity = 2.0f;
+
+    Add_PBRGrid(scene);
+}
+
+void PhongSceneInit(Scene& scene, Camera& camera, const std::string& modelPath)
+{
+    const std::filesystem::path root(OPENGL_PRACTICE_SOURCE_DIR);
+
+    Add_basic(scene, modelPath);
+
+    const Model& pane = scene.LoadModel(
+        (root / "resources/models/glass/pane.obj").string()
+    );
+
+    Add_glass(scene, pane);
+    Add_grass(scene);
+    Add_Sky(scene);
+    Add_Ground(scene, pane);
 }

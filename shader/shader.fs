@@ -3,6 +3,7 @@
 #include "common/material.glsl"
 #include "common/shadow.glsl"
 #include "lighting/phong.glsl"
+#include "lighting/pbr.glsl"
 
 in vec3 Normal;
 in vec2 TexCoords;
@@ -12,6 +13,7 @@ out vec4 FragColor;
 uniform Material material;
 uniform vec3 cameraPosition;
 uniform vec3 lightDirection;
+uniform vec3 lightRadiance;
 
 uniform samplerCube environmentMap;
 uniform bool hasEnvironment;
@@ -36,12 +38,24 @@ void main()
     // Shadow
     float visibility = directionalVisibility(shadowDepthMap, lightSpace, FragPosition, normal, lightDir);
     
+    vec3 color;
     // Lighting
-    vec3 litColor = evaluatePhong(environmentMap, hasEnvironment, baseColor, material, TexCoords, normal, viewDir, lightDir, visibility);
+    if(material.shadingModel == SHADING_PHONG)
+    {
+        color = evaluatePhong(environmentMap, hasEnvironment, 
+            baseColor.rgb, material, TexCoords, 
+            normal, viewDir, lightDir, 
+            visibility);
+    }
+    else if(material.shadingModel == SHADING_PBR)
+    {
+        color = evaluatePBR(baseColor.rgb, material.metallic, material.roughness,
+            normal, viewDir, lightDir,
+            lightRadiance);
+        color = visibility * color;
+    }
 
     // Output
     float alpha = material.alphaMode == ALPHA_BLEND ? material.opacity * baseColor.a : 1.0f;
-    FragColor = vec4(litColor, alpha);
-
-    return;
+    FragColor = vec4(color, alpha);
 }
